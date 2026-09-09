@@ -10,9 +10,9 @@ export default function SearchPage() {
 
   return (
     <div className="rise max-w-[820px]">
-      <h1 className="text-[30px] leading-tight">Поиск по урокам</h1>
+      <h1 className="text-[30px] leading-tight">Lektionen durchsuchen</h1>
       <p className="mt-2 text-muted-foreground">
-        Ищите по названию урока, описанию, курсу или модулю.
+        Suche nach Titel, Beschreibung, Kurs oder Modul.
       </p>
 
       <div className="relative mt-6">
@@ -23,20 +23,20 @@ export default function SearchPage() {
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Например: воспаление, антибиотики, сердце"
+          placeholder="Zum Beispiel: Entzündung, Antibiotika, Herz"
           className="pl-9"
-          aria-label="Поисковый запрос"
+          aria-label="Suchbegriff"
         />
       </div>
 
       {query.trim().length > 0 && query.trim().length < 2 ? (
-        <p className="mt-6 text-sm text-muted-foreground">Введите минимум 2 символа.</p>
+        <p className="mt-6 text-sm text-muted-foreground">Bitte mindestens 2 Zeichen eingeben.</p>
       ) : null}
 
-      {results.isLoading && query.trim().length >= 2 ? <Loader label="Ищу…" /> : null}
+      {results.isLoading && query.trim().length >= 2 ? <Loader label="Suche läuft…" /> : null}
 
       {results.data?.length === 0 && query.trim().length >= 2 ? (
-        <p className="mt-6 text-sm text-muted-foreground">Ничего не найдено.</p>
+        <p className="mt-6 text-sm text-muted-foreground">Nichts gefunden.</p>
       ) : null}
 
       <ul className="mt-6 space-y-2">
@@ -65,7 +65,7 @@ export default function SearchPage() {
               {item.durationMin > 0 ? (
                 <span className="flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground">
                   <Clock className="size-3.5" strokeWidth={1.6} />
-                  {item.durationMin} мин
+                  {item.durationMin} Min.
                 </span>
               ) : null}
             </Link>

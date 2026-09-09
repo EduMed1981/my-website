@@ -78,7 +78,7 @@ export const catalog = {
         .from(schema.courses)
         .where(eq(schema.courses.id, input.id))
         .limit(1);
-      if (!course) throw new ORPCError("NOT_FOUND", { message: "Курс не найден" });
+      if (!course) throw new ORPCError("NOT_FOUND", { message: "Kurs nicht gefunden" });
 
       const rows = await db
         .select({
@@ -164,7 +164,7 @@ export const catalog = {
       .where(eq(schema.lessons.id, input.id))
       .limit(1);
 
-    if (!lesson) throw new ORPCError("NOT_FOUND", { message: "Урок не найден" });
+    if (!lesson) throw new ORPCError("NOT_FOUND", { message: "Lektion nicht gefunden" });
 
     const siblings = await db
       .select({
@@ -202,6 +202,9 @@ export const catalog = {
     }));
 
     const index = flat.findIndex((s) => s.id === lesson.id);
+
+    // Журнал просмотров: фиксируем каждое открытие урока.
+    await db.insert(schema.lessonViews).values({ userId: context.user.id, lessonId: lesson.id });
 
     return {
       lesson,

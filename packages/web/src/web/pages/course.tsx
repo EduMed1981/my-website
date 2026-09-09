@@ -9,7 +9,7 @@ export default function CoursePage() {
 
   if (course.isLoading) return <Loader />;
   if (course.isError || !course.data)
-    return <p className="text-sm text-destructive">Курс не найден.</p>;
+    return <p className="text-sm text-destructive">Kurs nicht gefunden.</p>;
 
   const { course: info, modules } = course.data;
   const lessons = modules.flatMap((m) => m.lessons);
@@ -23,7 +23,7 @@ export default function CoursePage() {
         className="mb-6 inline-flex items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
       >
         <ChevronLeft className="size-4" strokeWidth={1.6} />
-        Все курсы
+        Alle Kurse
       </Link>
 
       <header className="max-w-[68ch]">
@@ -38,7 +38,7 @@ export default function CoursePage() {
         <div className="mt-5 max-w-[380px]">
           <ProgressBar value={percent} />
           <p className="mt-1.5 text-[13px] text-muted-foreground">
-            Пройдено {done} из {lessons.length} уроков
+            {done} von {lessons.length} Lektionen abgeschlossen
           </p>
         </div>
       </header>
@@ -49,7 +49,7 @@ export default function CoursePage() {
             <h2 className="text-[17px]">{mod.title}</h2>
             <ul className="card mt-3 divide-y divide-border overflow-hidden">
               {mod.lessons.length === 0 ? (
-                <li className="px-4 py-3 text-sm text-muted-foreground">Уроков пока нет</li>
+                <li className="px-4 py-3 text-sm text-muted-foreground">Noch keine Lektionen</li>
               ) : null}
               {mod.lessons.map((lesson) => (
                 <li key={lesson.id}>
@@ -85,7 +85,7 @@ export default function CoursePage() {
                     {lesson.durationMin > 0 ? (
                       <span className="flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground">
                         <Clock className="size-3.5" strokeWidth={1.6} />
-                        {lesson.durationMin} мин
+                        {lesson.durationMin} Min.
                       </span>
                     ) : null}
                   </Link>

@@ -19,7 +19,7 @@ function Shell() {
   if (hasToken && me.isLoading) {
     return (
       <div className="container-page">
-        <Loader label="Проверяю доступ…" />
+        <Loader label="Zugang wird geprüft…" />
       </div>
     );
   }
@@ -38,7 +38,7 @@ function Shell() {
           {() => (user.role === "admin" ? <AdminPage /> : <Redirect to="/" />)}
         </Route>
         <Route>
-          <p className="text-sm text-muted-foreground">Страница не найдена.</p>
+          <p className="text-sm text-muted-foreground">Seite nicht gefunden.</p>
         </Route>
       </Switch>
     </Layout>

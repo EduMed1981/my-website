@@ -62,7 +62,7 @@ export function ProgressBar({ value, className }: { value: number; className?: s
   );
 }
 
-export function Loader({ label = "Загрузка…" }: { label?: string }) {
+export function Loader({ label = "Wird geladen…" }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
       <Loader2 className="size-4 animate-spin" strokeWidth={1.75} />

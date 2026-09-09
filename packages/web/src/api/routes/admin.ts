@@ -22,7 +22,7 @@ export function parseYoutubeId(value: string) {
     const m = raw.match(p);
     if (m) return m[1];
   }
-  throw new ORPCError("BAD_REQUEST", { message: "Не удалось распознать ID видео YouTube" });
+  throw new ORPCError("BAD_REQUEST", { message: "Die YouTube-Video-ID konnte nicht erkannt werden" });
 }
 
 function randomCode() {
@@ -95,7 +95,7 @@ export const admin = {
         .set(values)
         .where(eq(schema.courses.id, id))
         .returning();
-      if (!course) throw new ORPCError("NOT_FOUND", { message: "Курс не найден" });
+      if (!course) throw new ORPCError("NOT_FOUND", { message: "Kurs nicht gefunden" });
       return course;
     }),
 
@@ -134,7 +134,7 @@ export const admin = {
         .set({ title: input.title })
         .where(eq(schema.modules.id, input.id))
         .returning();
-      if (!mod) throw new ORPCError("NOT_FOUND", { message: "Модуль не найден" });
+      if (!mod) throw new ORPCError("NOT_FOUND", { message: "Modul nicht gefunden" });
       return mod;
     }),
 
@@ -193,7 +193,7 @@ export const admin = {
         .set(values)
         .where(eq(schema.lessons.id, id))
         .returning();
-      if (!lesson) throw new ORPCError("NOT_FOUND", { message: "Урок не найден" });
+      if (!lesson) throw new ORPCError("NOT_FOUND", { message: "Lektion nicht gefunden" });
       return lesson;
     }),
 
@@ -227,7 +227,7 @@ export const admin = {
         .from(schema.accessCodes)
         .where(eq(schema.accessCodes.code, code))
         .limit(1);
-      if (existing) throw new ORPCError("CONFLICT", { message: "Такой код уже существует" });
+      if (existing) throw new ORPCError("CONFLICT", { message: "Dieser Code existiert bereits" });
 
       const [created] = await db
         .insert(schema.accessCodes)
@@ -244,7 +244,7 @@ export const admin = {
         .set({ revoked: input.revoked })
         .where(eq(schema.accessCodes.id, input.id))
         .returning();
-      if (!updated) throw new ORPCError("NOT_FOUND", { message: "Код не найден" });
+      if (!updated) throw new ORPCError("NOT_FOUND", { message: "Code nicht gefunden" });
       return updated;
     }),
 
@@ -270,5 +270,53 @@ export const admin = {
       .orderBy(desc(schema.users.lastSeenAt))
       .limit(200);
     return rows.map((r) => ({ ...r, completed: Number(r.completed) }));
+  }),
+
+  /**
+   * Отвязать код от студента: удаляет запись студента вместе с сессиями,
+   * прогрессом и журналом, счётчик использований кода обнуляется.
+   * Нужно, когда студент сменил имя или код нужно выдать другому человеку.
+   */
+  unbindStudent: adminOnly.input(z.object({ id: z.number().int() })).handler(async ({ input }) => {
+    const [user] = await db
+      .select({ id: schema.users.id, accessCodeId: schema.users.accessCodeId })
+      .from(schema.users)
+      .where(eq(schema.users.id, input.id))
+      .limit(1);
+
+    if (!user) throw new ORPCError("NOT_FOUND", { message: "Teilnehmer nicht gefunden" });
+
+    await db.delete(schema.users).where(eq(schema.users.id, user.id));
+
+    if (user.accessCodeId) {
+      await db
+        .update(schema.accessCodes)
+        .set({ uses: 0 })
+        .where(eq(schema.accessCodes.id, user.accessCodeId));
+    }
+
+    return { ok: true };
+  }),
+
+  /** Журнал просмотров: кто какой урок открывал и когда. */
+  views: adminOnly.handler(async () => {
+    const rows = await db
+      .select({
+        id: schema.lessonViews.id,
+        viewedAt: schema.lessonViews.viewedAt,
+        studentName: schema.users.name,
+        code: schema.accessCodes.code,
+        lessonTitle: schema.lessons.title,
+        courseTitle: schema.courses.title,
+      })
+      .from(schema.lessonViews)
+      .innerJoin(schema.users, eq(schema.users.id, schema.lessonViews.userId))
+      .leftJoin(schema.accessCodes, eq(schema.accessCodes.id, schema.users.accessCodeId))
+      .innerJoin(schema.lessons, eq(schema.lessons.id, schema.lessonViews.lessonId))
+      .innerJoin(schema.modules, eq(schema.modules.id, schema.lessons.moduleId))
+      .innerJoin(schema.courses, eq(schema.courses.id, schema.modules.courseId))
+      .orderBy(desc(schema.lessonViews.viewedAt))
+      .limit(300);
+    return rows;
   }),
 };

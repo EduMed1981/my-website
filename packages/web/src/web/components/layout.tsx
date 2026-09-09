@@ -15,9 +15,9 @@ export function Layout({ user, children }: LayoutProps) {
   const summary = useProgressSummary();
 
   const links = [
-    { to: "/", label: "Курсы" },
-    { to: "/search", label: "Поиск", icon: Search },
-    ...(user.role === "admin" ? [{ to: "/admin", label: "Админка", icon: Settings }] : []),
+    { to: "/", label: "Kurse" },
+    { to: "/search", label: "Suche", icon: Search },
+    ...(user.role === "admin" ? [{ to: "/admin", label: "Verwaltung", icon: Settings }] : []),
   ];
 
   return (
@@ -53,14 +53,14 @@ export function Layout({ user, children }: LayoutProps) {
           <div className="ml-auto flex items-center gap-4">
             {summary.data ? (
               <span className="hidden text-[13px] text-muted-foreground sm:block">
-                Пройдено {summary.data.done} из {summary.data.total}
+                {summary.data.done} von {summary.data.total} abgeschlossen
               </span>
             ) : null}
             <span className="hidden text-sm sm:block">{user.name}</span>
             <button
               type="button"
               onClick={() => logout.mutate({})}
-              aria-label="Выйти"
+              aria-label="Abmelden"
               className="text-muted-foreground transition-colors hover:text-destructive"
             >
               <LogOut className="size-4" strokeWidth={1.6} />
@@ -73,7 +73,7 @@ export function Layout({ user, children }: LayoutProps) {
 
       <footer className="border-t border-border py-6">
         <div className="container-page text-[13px] text-muted-foreground">
-          EduMed — учебные видеоматериалы. Доступ по инвайт-коду, распространение записей запрещено.
+          EduMed — Lernvideos. Zugang nur mit Einladungscode, die Weitergabe der Aufzeichnungen ist untersagt.
         </div>
       </footer>
     </div>

@@ -8,6 +8,8 @@ export interface SessionUser {
   id: number;
   name: string;
   role: string;
+  /** Код доступа, по которому вошёл студент — печатается водяным знаком на видео. */
+  code: string;
 }
 
 /** Читает токен сессии из заголовка Authorization: Bearer <token>. */
@@ -22,26 +24,34 @@ export async function resolveUser(headers: Headers): Promise<SessionUser | null>
   if (!token) return null;
 
   const rows = await db
-    .select({ id: schema.users.id, name: schema.users.name, role: schema.users.role })
+    .select({
+      id: schema.users.id,
+      name: schema.users.name,
+      role: schema.users.role,
+      code: schema.accessCodes.code,
+    })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
+    .leftJoin(schema.accessCodes, eq(schema.accessCodes.id, schema.users.accessCodeId))
     .where(eq(schema.sessions.token, token))
     .limit(1);
 
-  return rows[0] ?? null;
+  const row = rows[0];
+  if (!row) return null;
+  return { id: row.id, name: row.name, role: row.role, code: row.code ?? "" };
 }
 
 /** Процедуры, доступные только после входа по коду. */
 export const authed = base.use(async ({ context, next }) => {
   const user = await resolveUser(context.headers);
-  if (!user) throw new ORPCError("UNAUTHORIZED", { message: "Нужен вход по коду доступа" });
+  if (!user) throw new ORPCError("UNAUTHORIZED", { message: "Anmeldung mit Zugangscode erforderlich" });
   return next({ context: { user } });
 });
 
 /** Процедуры админки. */
 export const adminOnly = authed.use(async ({ context, next }) => {
   if (context.user.role !== "admin") {
-    throw new ORPCError("FORBIDDEN", { message: "Доступно только администратору" });
+    throw new ORPCError("FORBIDDEN", { message: "Nur für Administratoren zugänglich" });
   }
   return next({ context: { user: context.user } });
 });

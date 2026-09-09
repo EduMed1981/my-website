@@ -4,8 +4,10 @@ import {
   BookPlus,
   Check,
   Copy,
+  Eye,
   FolderPlus,
   KeyRound,
+  Link2Off,
   Plus,
   RotateCcw,
   Trash2,
@@ -17,6 +19,8 @@ import {
   useAdminCodes,
   useAdminStudents,
   useAdminTree,
+  useAdminViews,
+  useUnbindStudent,
   useCreateCode,
   useCreateCourse,
   useCreateLesson,
@@ -29,22 +33,23 @@ import {
 } from "../queries/admin";
 import { cn } from "../lib/utils";
 
-type Tab = "content" | "codes" | "students";
+type Tab = "content" | "codes" | "students" | "views";
 
 export default function AdminPage() {
   const [tab, setTab] = useState<Tab>("content");
 
   const tabs: { id: Tab; label: string; icon: typeof Video }[] = [
-    { id: "content", label: "Курсы и уроки", icon: Video },
-    { id: "codes", label: "Коды доступа", icon: KeyRound },
-    { id: "students", label: "Студенты", icon: Users },
+    { id: "content", label: "Kurse und Lektionen", icon: Video },
+    { id: "codes", label: "Zugangscodes", icon: KeyRound },
+    { id: "students", label: "Teilnehmer", icon: Users },
+    { id: "views", label: "Aufrufprotokoll", icon: Eye },
   ];
 
   return (
     <div className="rise">
-      <h1 className="text-[30px] leading-tight">Админка</h1>
+      <h1 className="text-[30px] leading-tight">Verwaltung</h1>
       <p className="mt-2 text-muted-foreground">
-        Курсы, модули и уроки, инвайт-коды и прогресс студентов.
+        Kurse, Module und Lektionen, Einladungscodes und Fortschritt der Teilnehmer.
       </p>
 
       <div className="mt-6 flex gap-1 border-b border-border">
@@ -70,6 +75,7 @@ export default function AdminPage() {
         {tab === "content" ? <ContentTab /> : null}
         {tab === "codes" ? <CodesTab /> : null}
         {tab === "students" ? <StudentsTab /> : null}
+        {tab === "views" ? <ViewsTab /> : null}
       </div>
     </div>
   );
@@ -105,27 +111,27 @@ function ContentTab() {
           );
         }}
       >
-        <h2 className="text-[17px]">Новый курс</h2>
+        <h2 className="text-[17px]">Neuer Kurs</h2>
         <Input
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="Название курса"
+          placeholder="Kurstitel"
           required
         />
         <Input
           value={subject}
           onChange={(event) => setSubject(event.target.value)}
-          placeholder="Предмет (например, Гистология)"
+          placeholder="Fach (zum Beispiel Histologie)"
         />
         <Textarea
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          placeholder="Описание"
+          placeholder="Beschreibung"
           rows={2}
         />
         <Button type="submit" loading={createCourse.isPending}>
           <BookPlus className="size-4" strokeWidth={1.6} />
-          Добавить курс
+          Kurs hinzufügen
         </Button>
       </form>
 
@@ -149,13 +155,13 @@ function ContentTab() {
                 size="sm"
                 loading={deleteCourse.isPending && deleteCourse.variables?.id === course.id}
                 onClick={() => {
-                  if (confirm(`Удалить курс «${course.title}» со всеми уроками?`)) {
+                  if (confirm(`Kurs „${course.title}“ mit allen Lektionen löschen?`)) {
                     deleteCourse.mutate({ id: course.id });
                   }
                 }}
               >
                 <Trash2 className="size-4" strokeWidth={1.6} />
-                Удалить курс
+                Kurs löschen
               </Button>
             </div>
 
@@ -196,12 +202,12 @@ function ModuleBlock({ mod }: { mod: ModuleData }) {
         <button
           type="button"
           onClick={() => {
-            if (confirm(`Удалить модуль «${mod.title}» с уроками?`)) {
+            if (confirm(`Modul „${mod.title}“ mit allen Lektionen löschen?`)) {
               deleteModule.mutate({ id: mod.id });
             }
           }}
           className="text-muted-foreground transition-colors hover:text-destructive"
-          aria-label="Удалить модуль"
+          aria-label="Modul löschen"
         >
           <Trash2 className="size-4" strokeWidth={1.6} />
         </button>
@@ -209,26 +215,26 @@ function ModuleBlock({ mod }: { mod: ModuleData }) {
 
       <ul className="divide-y divide-border">
         {mod.lessons.length === 0 ? (
-          <li className="px-4 py-3 text-[13px] text-muted-foreground">Уроков пока нет</li>
+          <li className="px-4 py-3 text-[13px] text-muted-foreground">Noch keine Lektionen</li>
         ) : null}
         {mod.lessons.map((lesson) => (
           <li key={lesson.id} className="flex items-start gap-3 px-4 py-3">
             <span className="min-w-0 flex-1">
               <span className="block text-sm">{lesson.title}</span>
               <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                {lesson.youtubeId ? `YouTube: ${lesson.youtubeId}` : "видео не задано"}
-                {lesson.durationMin ? ` · ${lesson.durationMin} мин` : ""}
+                {lesson.youtubeId ? `YouTube: ${lesson.youtubeId}` : "Kein Video hinterlegt"}
+                {lesson.durationMin ? ` · ${lesson.durationMin} Min.` : ""}
               </span>
             </span>
             <button
               type="button"
               onClick={() => {
-                if (confirm(`Удалить урок «${lesson.title}»?`)) {
+                if (confirm(`Lektion „${lesson.title}“ löschen?`)) {
                   deleteLesson.mutate({ id: lesson.id });
                 }
               }}
               className="text-muted-foreground transition-colors hover:text-destructive"
-              aria-label="Удалить урок"
+              aria-label="Lektion löschen"
             >
               <Trash2 className="size-4" strokeWidth={1.6} />
             </button>
@@ -256,7 +262,7 @@ function NewLessonForm({ moduleId }: { moduleId: number }) {
       <div className="border-t border-border px-4 py-3">
         <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
           <Plus className="size-4" strokeWidth={1.6} />
-          Добавить урок
+          Lektion hinzufügen
         </Button>
       </div>
     );
@@ -290,33 +296,33 @@ function NewLessonForm({ moduleId }: { moduleId: number }) {
       <Input
         value={title}
         onChange={(event) => setTitle(event.target.value)}
-        placeholder="Название урока"
+        placeholder="Titel der Lektion"
         required
       />
       <Input
         value={youtube}
         onChange={(event) => setYoutube(event.target.value)}
-        placeholder="Ссылка на YouTube или ID видео"
+        placeholder="YouTube-Link oder Video-ID"
       />
       <Textarea
         value={description}
         onChange={(event) => setDescription(event.target.value)}
-        placeholder="Описание урока"
+        placeholder="Beschreibung der Lektion"
         rows={2}
       />
       <Input
         value={duration}
         onChange={(event) => setDuration(event.target.value.replace(/\D/g, ""))}
-        placeholder="Длительность, мин"
+        placeholder="Dauer in Minuten"
         inputMode="numeric"
       />
       {error ? <p className="text-[13px] text-destructive">{error.message}</p> : null}
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={createLesson.isPending}>
-          Сохранить урок
+          Lektion speichern
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
-          Отмена
+          Abbrechen
         </Button>
       </div>
     </form>
@@ -338,13 +344,13 @@ function NewModuleForm({ courseId }: { courseId: number }) {
       <Input
         value={title}
         onChange={(event) => setTitle(event.target.value)}
-        placeholder="Название нового модуля"
+        placeholder="Titel des neuen Moduls"
         required
         className="max-w-[320px]"
       />
       <Button type="submit" variant="secondary" loading={createModule.isPending}>
         <FolderPlus className="size-4" strokeWidth={1.6} />
-        Добавить модуль
+        Modul hinzufügen
       </Button>
     </form>
   );
@@ -374,11 +380,11 @@ function CodesTab() {
           );
         }}
       >
-        <h2 className="text-[17px]">Новый код доступа</h2>
+        <h2 className="text-[17px]">Neuer Zugangscode</h2>
         <Input
           value={label}
           onChange={(event) => setLabel(event.target.value)}
-          placeholder="Кому выдан (например, Поток 2026, группа 4)"
+          placeholder="Vergeben an (zum Beispiel Jahrgang 2026, Gruppe 4)"
         />
         <div className="flex flex-wrap gap-3">
           <select
@@ -386,13 +392,13 @@ function CodesTab() {
             onChange={(event) => setRole(event.target.value as "student" | "admin")}
             className="field max-w-[200px]"
           >
-            <option value="student">Студент</option>
-            <option value="admin">Администратор</option>
+            <option value="student">Teilnehmer</option>
+            <option value="admin">Administrator</option>
           </select>
           <Input
             value={maxUses}
             onChange={(event) => setMaxUses(event.target.value.replace(/\D/g, ""))}
-            placeholder="Число входов"
+            placeholder="Anzahl der Anmeldungen"
             inputMode="numeric"
             className="max-w-[160px]"
           />
@@ -400,7 +406,7 @@ function CodesTab() {
         {error ? <p className="text-[13px] text-destructive">{error.message}</p> : null}
         <Button type="submit" loading={createCode.isPending}>
           <KeyRound className="size-4" strokeWidth={1.6} />
-          Сгенерировать код
+          Code erzeugen
         </Button>
       </form>
 
@@ -410,12 +416,12 @@ function CodesTab() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted text-left text-[12px] uppercase tracking-wide text-muted-foreground">
-              <th className="px-4 py-2.5 font-medium">Код</th>
-              <th className="px-4 py-2.5 font-medium">Кому</th>
-              <th className="px-4 py-2.5 font-medium">Роль</th>
-              <th className="px-4 py-2.5 font-medium">Входы</th>
-              <th className="px-4 py-2.5 font-medium">Статус</th>
-              <th className="px-4 py-2.5 font-medium text-right">Действия</th>
+              <th className="px-4 py-2.5 font-medium">Code</th>
+              <th className="px-4 py-2.5 font-medium">Vergeben an</th>
+              <th className="px-4 py-2.5 font-medium">Rolle</th>
+              <th className="px-4 py-2.5 font-medium">Anmeldungen</th>
+              <th className="px-4 py-2.5 font-medium">Status</th>
+              <th className="px-4 py-2.5 font-medium text-right">Aktionen</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -441,18 +447,18 @@ function CodesTab() {
                 </td>
                 <td className="px-4 py-2.5 text-muted-foreground">{code.label ?? "—"}</td>
                 <td className="px-4 py-2.5">
-                  {code.role === "admin" ? <Badge tone="primary">админ</Badge> : "студент"}
+                  {code.role === "admin" ? <Badge tone="primary">Admin</Badge> : "Teilnehmer"}
                 </td>
                 <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
                   {code.uses} / {code.maxUses}
                 </td>
                 <td className="px-4 py-2.5">
                   {code.revoked ? (
-                    <Badge>отозван</Badge>
+                    <Badge>widerrufen</Badge>
                   ) : code.uses >= code.maxUses ? (
-                    <Badge>исчерпан</Badge>
+                    <Badge>aufgebraucht</Badge>
                   ) : (
-                    <Badge tone="success">активен</Badge>
+                    <Badge tone="success">aktiv</Badge>
                   )}
                 </td>
                 <td className="px-4 py-2.5">
@@ -461,7 +467,7 @@ function CodesTab() {
                       type="button"
                       onClick={() => setRevoked.mutate({ id: code.id, revoked: !code.revoked })}
                       className="text-muted-foreground transition-colors hover:text-foreground"
-                      aria-label={code.revoked ? "Вернуть код" : "Отозвать код"}
+                      aria-label={code.revoked ? "Code reaktivieren" : "Code widerrufen"}
                     >
                       {code.revoked ? (
                         <RotateCcw className="size-4" strokeWidth={1.6} />
@@ -472,10 +478,10 @@ function CodesTab() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (confirm(`Удалить код ${code.code}?`)) deleteCode.mutate({ id: code.id });
+                        if (confirm(`Code ${code.code} löschen?`)) deleteCode.mutate({ id: code.id });
                       }}
                       className="text-muted-foreground transition-colors hover:text-destructive"
-                      aria-label="Удалить код"
+                      aria-label="Code löschen"
                     >
                       <Trash2 className="size-4" strokeWidth={1.6} />
                     </button>
@@ -492,7 +498,8 @@ function CodesTab() {
 
 function StudentsTab() {
   const students = useAdminStudents(true);
-  const formatter = new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short" });
+  const unbind = useUnbindStudent();
+  const formatter = new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short" });
 
   if (students.isLoading) return <Loader />;
 
@@ -501,17 +508,18 @@ function StudentsTab() {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border bg-muted text-left text-[12px] uppercase tracking-wide text-muted-foreground">
-            <th className="px-4 py-2.5 font-medium">Имя</th>
-            <th className="px-4 py-2.5 font-medium">Код</th>
-            <th className="px-4 py-2.5 font-medium">Пройдено уроков</th>
-            <th className="px-4 py-2.5 font-medium">Последний вход</th>
+            <th className="px-4 py-2.5 font-medium">Name</th>
+            <th className="px-4 py-2.5 font-medium">Code</th>
+            <th className="px-4 py-2.5 font-medium">Abgeschlossene Lektionen</th>
+            <th className="px-4 py-2.5 font-medium">Letzte Anmeldung</th>
+            <th className="px-4 py-2.5 font-medium">Aktionen</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {students.data?.length === 0 ? (
             <tr>
-              <td colSpan={4} className="px-4 py-4 text-muted-foreground">
-                Пока никто не входил.
+              <td colSpan={5} className="px-4 py-4 text-muted-foreground">
+                Bisher hat sich niemand angemeldet.
               </td>
             </tr>
           ) : null}
@@ -521,7 +529,7 @@ function StudentsTab() {
                 {student.name}
                 {student.role === "admin" ? (
                   <span className="ml-2">
-                    <Badge tone="primary">админ</Badge>
+                    <Badge tone="primary">Admin</Badge>
                   </span>
                 ) : null}
               </td>
@@ -532,6 +540,68 @@ function StudentsTab() {
               <td className="px-4 py-2.5 text-muted-foreground">
                 {formatter.format(new Date(student.lastSeenAt))}
               </td>
+              <td className="px-4 py-2.5">
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Code von „${student.name}“ trennen? Der Teilnehmereintrag, sein Fortschritt und das Protokoll werden gelöscht, der Code wird für eine andere Person frei.`,
+                      )
+                    ) {
+                      unbind.mutate({ id: student.id });
+                    }
+                  }}
+                >
+                  <Link2Off className="size-4" strokeWidth={1.6} />
+                  Trennen
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ViewsTab() {
+  const views = useAdminViews(true);
+  const formatter = new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short" });
+
+  if (views.isLoading) return <Loader />;
+
+  return (
+    <div className="card overflow-hidden">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border bg-muted text-left text-[12px] uppercase tracking-wide text-muted-foreground">
+            <th className="px-4 py-2.5 font-medium">Zeitpunkt</th>
+            <th className="px-4 py-2.5 font-medium">Teilnehmer</th>
+            <th className="px-4 py-2.5 font-medium">Code</th>
+            <th className="px-4 py-2.5 font-medium">Lektion</th>
+            <th className="px-4 py-2.5 font-medium">Kurs</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {views.data?.length === 0 ? (
+            <tr>
+              <td colSpan={5} className="px-4 py-4 text-muted-foreground">
+                Bisher wurde keine Lektion geöffnet.
+              </td>
+            </tr>
+          ) : null}
+          {views.data?.map((view) => (
+            <tr key={view.id}>
+              <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
+                {formatter.format(new Date(view.viewedAt))}
+              </td>
+              <td className="px-4 py-2.5">{view.studentName}</td>
+              <td className="px-4 py-2.5 font-mono text-[13px] text-muted-foreground">
+                {view.code ?? "—"}
+              </td>
+              <td className="px-4 py-2.5">{view.lessonTitle}</td>
+              <td className="px-4 py-2.5 text-muted-foreground">{view.courseTitle}</td>
             </tr>
           ))}
         </tbody>

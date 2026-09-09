@@ -9,21 +9,21 @@ export default function CoursesPage({ userName }: { userName: string }) {
   return (
     <div className="rise">
       <header className="max-w-[68ch]">
-        <h1 className="text-[30px] leading-tight">Здравствуйте, {userName.split(" ")[0]}</h1>
+        <h1 className="text-[30px] leading-tight">Hallo, {userName.split(" ")[0]}</h1>
         <p className="mt-2 text-muted-foreground">
-          Курсы по медицинским предметам. Отмечайте пройденные уроки — прогресс сохраняется.
+          Kurse aus den medizinischen Fächern. Markiere abgeschlossene Lektionen — dein Fortschritt wird gespeichert.
         </p>
       </header>
 
       {courses.isLoading ? <Loader /> : null}
 
       {courses.isError ? (
-        <p className="mt-8 text-sm text-destructive">Не удалось загрузить курсы.</p>
+        <p className="mt-8 text-sm text-destructive">Die Kurse konnten nicht geladen werden.</p>
       ) : null}
 
       {courses.data?.length === 0 ? (
         <p className="mt-8 text-sm text-muted-foreground">
-          Курсы пока не добавлены. Загляните позже.
+          Es wurden noch keine Kurse angelegt. Schau später wieder vorbei.
         </p>
       ) : null}
 
@@ -53,14 +53,14 @@ export default function CoursesPage({ userName }: { userName: string }) {
               <div className="mt-4 flex items-center gap-4 text-[13px] text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <BookOpen className="size-4" strokeWidth={1.6} />
-                  {course.lessonCount} уроков
+                  {course.lessonCount} Lektionen
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Clock className="size-4" strokeWidth={1.6} />
-                  {course.totalMinutes} мин
+                  {course.totalMinutes} Min.
                 </span>
                 <span className="ml-auto flex items-center gap-1 text-primary opacity-0 transition-opacity group-hover:opacity-100">
-                  Открыть
+                  Öffnen
                   <ArrowRight className="size-4" strokeWidth={1.6} />
                 </span>
               </div>
@@ -68,7 +68,7 @@ export default function CoursesPage({ userName }: { userName: string }) {
               <div className="mt-4">
                 <ProgressBar value={percent} />
                 <p className="mt-1.5 text-[12px] text-muted-foreground">
-                  Пройдено {course.completedCount} из {course.lessonCount}
+                  {course.completedCount} von {course.lessonCount} abgeschlossen
                 </p>
               </div>
             </Link>

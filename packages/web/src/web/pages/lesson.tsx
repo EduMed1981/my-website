@@ -13,7 +13,7 @@ export default function LessonPage() {
 
   if (query.isLoading) return <Loader />;
   if (query.isError || !query.data)
-    return <p className="text-sm text-destructive">Урок не найден.</p>;
+    return <p className="text-sm text-destructive">Lektion nicht gefunden.</p>;
 
   const { lesson, outline, completed, prev, next } = query.data;
   const grouped: { moduleId: number; moduleTitle: string; items: typeof outline }[] = [];
@@ -55,7 +55,7 @@ export default function LessonPage() {
             {lesson.durationMin > 0 ? (
               <p className="mt-2 flex items-center gap-1.5 text-[13px] text-muted-foreground">
                 <Clock className="size-4" strokeWidth={1.6} />
-                {lesson.durationMin} мин
+                {lesson.durationMin} Min.
               </p>
             ) : null}
             {lesson.description ? (
@@ -76,7 +76,7 @@ export default function LessonPage() {
                   <Circle className="size-4" strokeWidth={1.6} />
                 )
               ) : null}
-              {completed ? "Урок пройден" : "Отметить пройденным"}
+              {completed ? "Lektion abgeschlossen" : "Als abgeschlossen markieren"}
             </Button>
 
             <div className="ml-auto flex gap-2">
@@ -84,14 +84,14 @@ export default function LessonPage() {
                 <Link to={`/lessons/${prev.id}`}>
                   <Button variant="secondary" size="sm">
                     <ChevronLeft className="size-4" strokeWidth={1.6} />
-                    Назад
+                    Zurück
                   </Button>
                 </Link>
               ) : null}
               {next ? (
                 <Link to={`/lessons/${next.id}`}>
                   <Button variant="secondary" size="sm">
-                    Следующий урок
+                    Nächste Lektion
                     <ChevronRight className="size-4" strokeWidth={1.6} />
                   </Button>
                 </Link>
@@ -102,7 +102,7 @@ export default function LessonPage() {
 
         <aside className="card h-fit overflow-hidden">
           <p className="border-b border-border px-4 py-3 text-[13px] font-medium text-muted-foreground">
-            Оглавление курса
+            Kursinhalt
           </p>
           <div className="max-h-[70vh] overflow-y-auto">
             {grouped.map((group) => (
@@ -133,7 +133,7 @@ export default function LessonPage() {
                         <span className="min-w-0 flex-1">{item.title}</span>
                         {item.durationMin > 0 ? (
                           <span className="shrink-0 text-[12px] text-muted-foreground">
-                            {item.durationMin}м
+                            {item.durationMin} Min.
                           </span>
                         ) : null}
                       </Link>

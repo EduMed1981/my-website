@@ -18,9 +18,9 @@ export default function LoginPage() {
           <span className="font-serif text-xl font-semibold tracking-tight">EduMed</span>
         </div>
 
-        <h1 className="text-[27px] leading-tight">Вход в кабинет</h1>
+        <h1 className="text-[27px] leading-tight">Anmeldung</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Доступ к видеоурокам открывается по инвайт-коду от преподавателя.
+          Der Zugang zu den Videolektionen erfolgt über einen Einladungscode vom Dozenten.
         </p>
 
         <form
@@ -32,7 +32,7 @@ export default function LoginPage() {
         >
           <div className="block">
             <label htmlFor="access-code" className="mb-1.5 block text-[13px] text-muted-foreground">
-              Код доступа
+              Zugangscode
             </label>
             <Input
               id="access-code"
@@ -48,13 +48,13 @@ export default function LoginPage() {
 
           <div className="block">
             <label htmlFor="student-name" className="mb-1.5 block text-[13px] text-muted-foreground">
-              Имя и фамилия
+              Vor- und Nachname
             </label>
             <Input
               id="student-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Иван Петров"
+              placeholder="Anna Schmidt"
               autoComplete="name"
               required
             />
@@ -62,20 +62,16 @@ export default function LoginPage() {
 
           {error ? (
             <p className="rounded-control bg-[#fbeeec] px-3 py-2 text-[13px] text-destructive">
-              {error.message ?? "Не удалось войти"}
+              {error.message ?? "Anmeldung fehlgeschlagen"}
             </p>
           ) : null}
 
           <Button type="submit" loading={login.isPending} className="w-full">
             {!login.isPending ? <KeyRound className="size-4" strokeWidth={1.6} /> : null}
-            Войти
+            Anmelden
           </Button>
         </form>
 
-        <p className="mt-4 text-[13px] text-muted-foreground">
-          Демо-код для просмотра: <span className="font-mono">MED-DEMO</span> · код администратора:{" "}
-          <span className="font-mono">MED-ADMIN</span>
-        </p>
       </div>
     </div>
   );

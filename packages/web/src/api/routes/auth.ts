@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { base } from "../__core/app";
 import { db } from "../database";
@@ -31,29 +31,56 @@ export const auth = {
         .where(eq(schema.accessCodes.code, code))
         .limit(1);
 
-      if (!record) throw new ORPCError("NOT_FOUND", { message: "Код не найден" });
-      if (record.revoked) throw new ORPCError("FORBIDDEN", { message: "Код отозван" });
+      if (!record) throw new ORPCError("NOT_FOUND", { message: "Code nicht gefunden" });
+      if (record.revoked) throw new ORPCError("FORBIDDEN", { message: "Code wurde widerrufen" });
       if (record.expiresAt && record.expiresAt.getTime() < Date.now()) {
-        throw new ORPCError("FORBIDDEN", { message: "Срок действия кода истёк" });
+        throw new ORPCError("FORBIDDEN", { message: "Der Code ist abgelaufen" });
       }
-      if (record.uses >= record.maxUses) {
-        throw new ORPCError("FORBIDDEN", { message: "Код уже использован" });
+      const name = input.name.trim();
+
+      // Один код = один студент: код привязывается к тому, кто вошёл первым.
+      // Тот же человек возвращается по своему имени, чужой с этим кодом не пройдёт.
+      const existing = await db
+        .select()
+        .from(schema.users)
+        .where(eq(schema.users.accessCodeId, record.id))
+        .orderBy(asc(schema.users.id))
+        .limit(1);
+
+      let user = existing[0];
+
+      if (user) {
+        if (user.name.trim().toLowerCase() !== name.toLowerCase()) {
+          throw new ORPCError("FORBIDDEN", {
+            message: `Dieser Code ist bereits einem anderen Teilnehmer zugeordnet (${user.name}). Bitte fordere deinen eigenen Code beim Dozenten an.`,
+          });
+        }
+      } else {
+        if (record.uses >= record.maxUses) {
+          throw new ORPCError("FORBIDDEN", { message: "Der Code wurde bereits verwendet" });
+        }
+        const inserted = await db
+          .insert(schema.users)
+          .values({ name, role: record.role, accessCodeId: record.id })
+          .returning();
+        user = inserted[0];
+
+        await db
+          .update(schema.accessCodes)
+          .set({ uses: record.uses + 1 })
+          .where(eq(schema.accessCodes.id, record.id));
       }
 
-      const [user] = await db
-        .insert(schema.users)
-        .values({ name: input.name.trim(), role: record.role, accessCodeId: record.id })
-        .returning();
-
-      await db
-        .update(schema.accessCodes)
-        .set({ uses: record.uses + 1 })
-        .where(eq(schema.accessCodes.id, record.id));
+      // Одна активная сессия: вход с нового устройства выкидывает предыдущее.
+      await db.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));
 
       const token = newToken();
       await db.insert(schema.sessions).values({ token, userId: user.id });
 
-      return { token, user: { id: user.id, name: user.name, role: user.role } };
+      return {
+        token,
+        user: { id: user.id, name: user.name, role: user.role, code: record.code },
+      };
     }),
 
   me: authed.handler(async ({ context }) => {

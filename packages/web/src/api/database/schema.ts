@@ -107,3 +107,21 @@ export const lessonProgress = sqliteTable(
   },
   (t) => [uniqueIndex("lesson_progress_user_lesson_idx").on(t.userId, t.lessonId)],
 );
+
+/** Журнал просмотров: одна запись на каждое открытие урока студентом. */
+export const lessonViews = sqliteTable(
+  "lesson_views",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    lessonId: integer("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    viewedAt: integer("viewed_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index("lesson_views_user_idx").on(t.userId), index("lesson_views_lesson_idx").on(t.lessonId)],
+);

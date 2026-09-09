@@ -11,6 +11,7 @@ import {
   VideoOff,
 } from "lucide-react";
 import { formatTime, loadYouTubeApi } from "../lib/youtube";
+import { useMe } from "../queries/auth";
 
 interface PlayerProps {
   youtubeId: string;
@@ -19,6 +20,17 @@ interface PlayerProps {
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
+/** Водяной знак: 5 секунд показа каждые 15 минут воспроизведения. */
+const WATERMARK_PERIOD = 900;
+const WATERMARK_SHOWN = 5;
+const WATERMARK_SPOTS = [
+  { top: "6%", right: "5%" },
+  { bottom: "12%", left: "6%" },
+  { top: "45%", right: "8%" },
+  { top: "8%", left: "7%" },
+  { bottom: "14%", right: "6%" },
+] as const;
+
 /**
  * Плеер на YouTube IFrame API с собственными элементами управления.
  * Родная панель YouTube отключена (controls=0), клики по iframe перехватываются,
@@ -26,6 +38,7 @@ const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
  * ссылки «Смотреть на YouTube», меню «…» и любых путей к скачиванию.
  */
 export function Player({ youtubeId, onEnded }: PlayerProps) {
+  const { data: me } = useMe();
   const hostRef = useRef<HTMLDivElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<any>(null);
@@ -192,12 +205,19 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
     return (
       <div className="card flex aspect-video w-full flex-col items-center justify-center gap-3 bg-muted text-muted-foreground">
         <VideoOff className="size-6" strokeWidth={1.5} />
-        <p className="text-sm">Видео к этому уроку пока не загружено</p>
+        <p className="text-sm">Für diese Lektion wurde noch kein Video hinterlegt</p>
       </div>
     );
   }
 
   const progress = duration > 0 ? (current / duration) * 100 : 0;
+  const mark = me ? [me.name, me.code].filter(Boolean).join(" · ") : "";
+
+  /* Водяной знак: 5 секунд в начале ролика, затем 5 секунд каждые 15 минут
+     воспроизведения. Позиция меняется от показа к показу. */
+  const cycle = Math.floor(current / WATERMARK_PERIOD);
+  const markVisible = !covered && current % WATERMARK_PERIOD < WATERMARK_SHOWN;
+  const markSpot = WATERMARK_SPOTS[cycle % WATERMARK_SPOTS.length];
 
   return (
     <div
@@ -216,7 +236,7 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
              ссылка на ролик, похожие видео) полностью скрыты. */
           <button
             type="button"
-            aria-label="Смотреть"
+            aria-label="Abspielen"
             disabled={!ready}
             onClick={start}
             className="absolute inset-0 z-20 flex items-center justify-center bg-black bg-cover bg-center"
@@ -235,7 +255,7 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
           /* Перехват клика по видео: родные оверлеи YouTube недоступны */
           <button
             type="button"
-            aria-label={playing ? "Пауза" : "Смотреть"}
+            aria-label={playing ? "Pause" : "Abspielen"}
             onClick={togglePlay}
             className="absolute inset-0 z-10 flex items-center justify-center bg-transparent"
           >
@@ -246,6 +266,19 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
             ) : null}
           </button>
         )}
+
+        {/* Имя студента и его код доступа. Клики пропускает насквозь,
+            попадёт в любую запись экрана. */}
+        {mark ? (
+          <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+            <span
+              className="watermark absolute whitespace-nowrap text-[15px] font-semibold tracking-wide text-white/70"
+              style={{ ...markSpot, opacity: markVisible ? 1 : 0 }}
+            >
+              {mark}
+            </span>
+          </div>
+        ) : null}
       </div>
 
       <div className="bg-[#101816] px-3 pb-3 pt-2 text-white">
@@ -266,7 +299,7 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
             setSeeking(false);
             seekTo(Number((event.target as HTMLInputElement).value));
           }}
-          aria-label="Перемотка"
+          aria-label="Fortschritt"
           className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/25 accent-white
             [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none
             [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
@@ -279,7 +312,7 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
           <button
             type="button"
             onClick={togglePlay}
-            aria-label={playing ? "Пауза" : "Смотреть"}
+            aria-label={playing ? "Pause" : "Abspielen"}
             className="text-white/90 transition-colors hover:text-white"
           >
             {playing ? <Pause className="size-5" strokeWidth={1.5} /> : <Play className="size-5" strokeWidth={1.5} />}
@@ -288,7 +321,7 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
           <button
             type="button"
             onClick={() => seekTo(Math.max(current - 10, 0))}
-            aria-label="Назад 10 секунд"
+            aria-label="10 Sekunden zurück"
             className="text-white/70 transition-colors hover:text-white"
           >
             <RotateCcw className="size-4" strokeWidth={1.5} />
@@ -302,7 +335,7 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
             <button
               type="button"
               onClick={toggleMute}
-              aria-label={muted ? "Включить звук" : "Выключить звук"}
+              aria-label={muted ? "Ton einschalten" : "Ton ausschalten"}
               className="text-white/70 transition-colors hover:text-white"
             >
               {muted || volume === 0 ? (
@@ -317,7 +350,7 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
               max={100}
               value={muted ? 0 : volume}
               onChange={(event) => changeVolume(Number(event.target.value))}
-              aria-label="Громкость"
+              aria-label="Lautstärke"
               className="hidden h-1 w-20 cursor-pointer appearance-none rounded-full bg-white/25 sm:block
                 [&::-webkit-slider-thumb]:size-2.5 [&::-webkit-slider-thumb]:appearance-none
                 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
@@ -332,7 +365,7 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
             <button
               type="button"
               onClick={toggleFullscreen}
-              aria-label="Полный экран"
+              aria-label="Vollbild"
               className="text-white/70 transition-colors hover:text-white"
             >
               {fullscreen ? (
