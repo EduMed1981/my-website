@@ -204,7 +204,11 @@ export const catalog = {
     const index = flat.findIndex((s) => s.id === lesson.id);
 
     // Журнал просмотров: фиксируем каждое открытие урока.
-    await db.insert(schema.lessonViews).values({ userId: context.user.id, lessonId: lesson.id });
+    await db.insert(schema.lessonViews).values({
+      userId: context.user.id,
+      lessonId: lesson.id,
+      platform: context.user.platform === "mobile" ? "mobile" : "web",
+    });
 
     return {
       lesson,

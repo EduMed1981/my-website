@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 import { db } from "../database";
 import * as schema from "../database/schema";
@@ -269,8 +269,51 @@ export const admin = {
       .leftJoin(schema.accessCodes, eq(schema.accessCodes.id, schema.users.accessCodeId))
       .orderBy(desc(schema.users.lastSeenAt))
       .limit(200);
-    return rows.map((r) => ({ ...r, completed: Number(r.completed) }));
+
+    const devices = await db.select().from(schema.userDevices);
+
+    return rows.map((r) => {
+      const web = devices.find((d) => d.userId === r.id && d.platform === "web");
+      const mobile = devices.find((d) => d.userId === r.id && d.platform === "mobile");
+      return {
+        ...r,
+        completed: Number(r.completed),
+        webDevice: web ? (web.deviceLabel ?? "Browser") : null,
+        mobileDevice: mobile ? (mobile.deviceLabel ?? "App") : null,
+      };
+    });
   }),
+
+  /**
+   * Освободить привязку к устройству: студент, его прогресс и код остаются,
+   * но он сможет войти заново с любого устройства (например, сменил телефон).
+   * Активные сессии при этом сбрасываются.
+   */
+  releaseDevice: adminOnly
+    .input(z.object({ id: z.number().int(), platform: z.enum(["web", "mobile"]) }))
+    .handler(async ({ input }) => {
+      const [user] = await db
+        .select({ id: schema.users.id })
+        .from(schema.users)
+        .where(eq(schema.users.id, input.id))
+        .limit(1);
+
+      if (!user) throw new ORPCError("NOT_FOUND", { message: "Teilnehmer nicht gefunden" });
+
+      await db
+        .delete(schema.sessions)
+        .where(and(eq(schema.sessions.userId, user.id), eq(schema.sessions.platform, input.platform)));
+      await db
+        .delete(schema.userDevices)
+        .where(
+          and(
+            eq(schema.userDevices.userId, user.id),
+            eq(schema.userDevices.platform, input.platform),
+          ),
+        );
+
+      return { ok: true };
+    }),
 
   /**
    * Отвязать код от студента: удаляет запись студента вместе с сессиями,
@@ -304,6 +347,7 @@ export const admin = {
       .select({
         id: schema.lessonViews.id,
         viewedAt: schema.lessonViews.viewedAt,
+        platform: schema.lessonViews.platform,
         studentName: schema.users.name,
         code: schema.accessCodes.code,
         lessonTitle: schema.lessons.title,

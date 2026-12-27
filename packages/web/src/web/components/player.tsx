@@ -50,6 +50,15 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
+  /** Ersatz-Vollbild für iOS: Safari und Chrome auf dem iPhone kennen die
+      Fullscreen API für beliebige Elemente nicht, deshalb legen wir den Player
+      dort als fixe Ebene über die Seite. */
+  const [pseudoFull, setPseudoFull] = useState(false);
+  /** Hochformat des Geräts: im Ersatz-Vollbild wird der Player dann um 90°
+      gedreht, damit das Bild quer steht. iOS erlaubt Webseiten keine
+      Orientierungssperre, und bei aktivierter Drehsperre dreht sich die Seite
+      beim Kippen des Telefons gar nicht mit. */
+  const [portrait, setPortrait] = useState(false);
   const [seeking, setSeeking] = useState(false);
   /** true пока ролик ни разу не запускали или он завершился — держим постер поверх iframe */
   const [covered, setCovered] = useState(true);
@@ -140,8 +149,36 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
   useEffect(() => {
     const handler = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", handler);
-    return () => document.removeEventListener("fullscreenchange", handler);
+    document.addEventListener("webkitfullscreenchange", handler);
+    return () => {
+      document.removeEventListener("fullscreenchange", handler);
+      document.removeEventListener("webkitfullscreenchange", handler);
+    };
   }, []);
+
+  /* Ersatz-Vollbild: Seite dahinter nicht scrollen lassen, Escape beendet es,
+     und bei jeder Größen- oder Lageänderung die Ausrichtung neu bestimmen. */
+  useEffect(() => {
+    if (!pseudoFull) return;
+    const measure = () => setPortrait(window.innerHeight > window.innerWidth);
+    measure();
+    window.addEventListener("resize", measure);
+    window.addEventListener("orientationchange", measure);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.body.classList.add("player-fullscreen");
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPseudoFull(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.body.classList.remove("player-fullscreen");
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
+    };
+  }, [pseudoFull]);
 
   const start = () => {
     setCovered(false);
@@ -197,19 +234,51 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
   };
 
   const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void shellRef.current?.requestFullscreen?.();
+    const shell = shellRef.current as any;
+    const doc = document as any;
+    const request = shell?.requestFullscreen ?? shell?.webkitRequestFullscreen;
+    const exit = doc.exitFullscreen ?? doc.webkitExitFullscreen;
+    const nativeActive = Boolean(
+      document.fullscreenElement ?? doc.webkitFullscreenElement,
+    );
+
+    if (nativeActive) {
+      void exit?.call(document);
+      return;
+    }
+    if (pseudoFull) {
+      setPseudoFull(false);
+      return;
+    }
+    /* Auf dem iPhone fehlt die Fullscreen API komplett (Safari und Chrome
+       nutzen dieselbe WebKit-Engine) — dann greift das Ersatz-Vollbild. */
+    if (!request || doc.fullscreenEnabled === false) {
+      setPseudoFull(true);
+      return;
+    }
+    try {
+      const result = request.call(shell);
+      if (result?.catch) result.catch(() => setPseudoFull(true));
+    } catch {
+      setPseudoFull(true);
+    }
   };
 
   if (!youtubeId) {
     return (
       <div className="card flex aspect-video w-full flex-col items-center justify-center gap-3 bg-muted text-muted-foreground">
         <VideoOff className="size-6" strokeWidth={1.5} />
-        <p className="text-sm">Für diese Lektion wurde noch kein Video hinterlegt</p>
+        <p className="text-sm">
+          Für diese Lektion wurde noch kein Video hinterlegt
+        </p>
       </div>
     );
   }
 
+  const expanded = fullscreen || pseudoFull;
+  /* Steht das Telefon hochkant, wird der Player im Ersatz-Vollbild gedreht —
+     dreht der Nutzer das Gerät und dreht die Seite mit, entfällt das wieder. */
+  const rotated = pseudoFull && portrait;
   const progress = duration > 0 ? (current / duration) * 100 : 0;
   const mark = me ? [me.name, me.code].filter(Boolean).join(" · ") : "";
 
@@ -222,10 +291,36 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
   return (
     <div
       ref={shellRef}
-      className="no-select overflow-hidden rounded-card border border-border bg-black"
+      className={
+        expanded
+          ? "no-select flex flex-col overflow-hidden bg-black" +
+            (pseudoFull ? " fixed left-0 top-0 z-50" : " size-full")
+          : "no-select overflow-hidden rounded-card border border-border bg-black"
+      }
+      style={
+        pseudoFull
+          ? rotated
+            ? /* Querformat erzwingen: Der Player ist so hoch wie der Bildschirm
+                 breit ist und umgekehrt, dann um 90° um die linke obere Ecke
+                 gedreht und zurück in den Bildschirm geschoben. */
+              {
+                width: "100dvh",
+                height: "100vw",
+                transformOrigin: "0 0",
+                transform: "translate(100vw, 0) rotate(90deg)",
+              }
+            : { width: "100vw", height: "100dvh" }
+          : undefined
+      }
       onContextMenu={(event) => event.preventDefault()}
     >
-      <div className="relative aspect-video w-full">
+      <div
+        className={
+          expanded
+            ? "relative min-h-0 w-full flex-1"
+            : "relative aspect-video w-full"
+        }
+      >
         <div className="pointer-events-none absolute inset-0 [&>iframe]:size-full">
           <div ref={hostRef} className="size-full" />
         </div>
@@ -240,7 +335,9 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
             disabled={!ready}
             onClick={start}
             className="absolute inset-0 z-20 flex items-center justify-center bg-black bg-cover bg-center"
-            style={{ backgroundImage: `url(https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg)` }}
+            style={{
+              backgroundImage: `url(https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg)`,
+            }}
           >
             <span className="absolute inset-0 bg-black/45" />
             {ready ? (
@@ -248,7 +345,10 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
                 <Play className="size-7 translate-x-0.5" strokeWidth={1.5} />
               </span>
             ) : (
-              <Loader2 className="relative size-8 animate-spin text-white/80" strokeWidth={1.5} />
+              <Loader2
+                className="relative size-8 animate-spin text-white/80"
+                strokeWidth={1.5}
+              />
             )}
           </button>
         ) : (
@@ -281,7 +381,18 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
         ) : null}
       </div>
 
-      <div className="bg-[#101816] px-3 pb-3 pt-2 text-white">
+      <div
+        className="shrink-0 bg-[#101816] px-3 pb-3 pt-2 text-white"
+        style={
+          pseudoFull
+            ? {
+                paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)",
+                paddingLeft: "calc(env(safe-area-inset-left, 0px) + 12px)",
+                paddingRight: "calc(env(safe-area-inset-right, 0px) + 12px)",
+              }
+            : undefined
+        }
+      >
         <input
           type="range"
           min={0}
@@ -300,9 +411,14 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
             seekTo(Number((event.target as HTMLInputElement).value));
           }}
           aria-label="Fortschritt"
-          className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/25 accent-white
-            [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none
-            [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
+          className={
+            (expanded
+              ? "h-2.5 [&::-webkit-slider-thumb]:size-5 "
+              : "h-1.5 [&::-webkit-slider-thumb]:size-3 ") +
+            `w-full cursor-pointer appearance-none rounded-full bg-white/25 accent-white
+            [&::-webkit-slider-thumb]:appearance-none
+            [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white`
+          }
           style={{
             background: `linear-gradient(to right, #7fb8ae ${progress}%, rgba(255,255,255,0.25) ${progress}%)`,
           }}
@@ -315,7 +431,11 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
             aria-label={playing ? "Pause" : "Abspielen"}
             className="text-white/90 transition-colors hover:text-white"
           >
-            {playing ? <Pause className="size-5" strokeWidth={1.5} /> : <Play className="size-5" strokeWidth={1.5} />}
+            {playing ? (
+              <Pause className="size-5" strokeWidth={1.5} />
+            ) : (
+              <Play className="size-5" strokeWidth={1.5} />
+            )}
           </button>
 
           <button
@@ -365,10 +485,10 @@ export function Player({ youtubeId, onEnded }: PlayerProps) {
             <button
               type="button"
               onClick={toggleFullscreen}
-              aria-label="Vollbild"
+              aria-label={expanded ? "Vollbild beenden" : "Vollbild"}
               className="text-white/70 transition-colors hover:text-white"
             >
-              {fullscreen ? (
+              {expanded ? (
                 <Minimize className="size-4" strokeWidth={1.5} />
               ) : (
                 <Maximize className="size-4" strokeWidth={1.5} />

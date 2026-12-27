@@ -21,4 +21,29 @@ export type AppRouterClient = RouterClient<AppRouter>;
 
 const app = createApp(router);
 
+/**
+ * HSTS auf jede API-Antwort, die über HTTPS kommt. Der Browser merkt sich damit
+ * die Domain und ruft sie nie wieder über http auf — sonst zeigt er beim
+ * Eintippen von „www.edu-med.net“ kurz „Nicht sicher“ an.
+ */
+const forwardFetch = app.fetch.bind(app);
+app.fetch = (async (request: Request, ...rest: unknown[]) => {
+  const response = await forwardFetch(request, ...(rest as []));
+  try {
+    const proto = request.headers.get("x-forwarded-proto") ?? new URL(request.url).protocol;
+    if (proto.startsWith("https")) {
+      const headers = new Headers(response.headers);
+      headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
+    }
+  } catch {
+    /* Header ist nur eine Härtung — niemals die Antwort verlieren */
+  }
+  return response;
+}) as typeof app.fetch;
+
 export default app;

@@ -3,6 +3,18 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<script>
+			// Immer HTTPS: wer „www.edu-med.net“ ohne Schema eintippt, landet sonst auf http
+			// und der Browser zeigt „Nicht sicher“ an.
+			if (
+				location.protocol === "http:" &&
+				!/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[?::1\]?)$/.test(location.hostname)
+			) {
+				location.replace(
+					"https://" + location.host + location.pathname + location.search + location.hash,
+				);
+			}
+		</script>
 		<link rel="icon" href="/favicon.ico" />
 		<meta property="og:image" content="/og-image.png" />
 		<meta

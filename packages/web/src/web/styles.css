@@ -109,6 +109,15 @@
   animation: rise 200ms ease-out both;
 }
 
+/* Ersatz-Vollbild (iPhone): die Einblendanimation hinterlässt eine
+   transform-Eigenschaft, und ein transformierter Vorfahre wird zum
+   Bezugsrahmen für position: fixed — der Player läge dann nicht am
+   Bildschirmrand. Während des Vollbilds wird sie deshalb abgeschaltet. */
+body.player-fullscreen .rise {
+  animation: none;
+  transform: none;
+}
+
 .no-select {
   -webkit-user-select: none;
   user-select: none;

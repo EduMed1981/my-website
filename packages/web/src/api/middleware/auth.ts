@@ -10,6 +10,8 @@ export interface SessionUser {
   role: string;
   /** Код доступа, по которому вошёл студент — печатается водяным знаком на видео. */
   code: string;
+  /** Платформа текущей сессии: web | mobile. */
+  platform: string;
 }
 
 /** Читает токен сессии из заголовка Authorization: Bearer <token>. */
@@ -29,6 +31,7 @@ export async function resolveUser(headers: Headers): Promise<SessionUser | null>
       name: schema.users.name,
       role: schema.users.role,
       code: schema.accessCodes.code,
+      platform: schema.sessions.platform,
     })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
@@ -38,7 +41,13 @@ export async function resolveUser(headers: Headers): Promise<SessionUser | null>
 
   const row = rows[0];
   if (!row) return null;
-  return { id: row.id, name: row.name, role: row.role, code: row.code ?? "" };
+  return {
+    id: row.id,
+    name: row.name,
+    role: row.role,
+    code: row.code ?? "",
+    platform: row.platform ?? "web",
+  };
 }
 
 /** Процедуры, доступные только после входа по коду. */

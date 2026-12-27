@@ -26,6 +26,7 @@ export function useAdminViews(enabled: boolean) {
   return useQuery({ ...orpc.admin.views.queryOptions(), enabled });
 }
 
+export const useReleaseDevice = () => useAdminMutation(orpc.admin.releaseDevice);
 export const useUnbindStudent = () => useAdminMutation(orpc.admin.unbindStudent);
 export const useCreateCourse = () => useAdminMutation(orpc.admin.createCourse);
 export const useUpdateCourse = () => useAdminMutation(orpc.admin.updateCourse);

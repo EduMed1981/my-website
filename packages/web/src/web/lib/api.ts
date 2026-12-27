@@ -4,6 +4,40 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import type { AppRouterClient } from "../../api";
 
 const TOKEN_KEY = "edumed_token";
+const DEVICE_KEY = "edumed_device";
+
+/** Stabiler Gerätefingerabdruck: bleibt im Browser gespeichert, ein Zugang = ein Gerät. */
+export function getDeviceId(): string {
+  try {
+    const saved = localStorage.getItem(DEVICE_KEY);
+    if (saved && saved.length >= 8) return saved;
+    const fresh = crypto.randomUUID().replaceAll("-", "");
+    localStorage.setItem(DEVICE_KEY, fresh);
+    return fresh;
+  } catch {
+    return "no-storage-device";
+  }
+}
+
+/** Kurze, lesbare Gerätebezeichnung für die Verwaltung. */
+export function getDeviceLabel(): string {
+  const ua = navigator.userAgent;
+  const browser =
+    /Edg\//.test(ua) ? "Edge"
+    : /OPR\//.test(ua) ? "Opera"
+    : /Chrome\//.test(ua) ? "Chrome"
+    : /Firefox\//.test(ua) ? "Firefox"
+    : /Safari\//.test(ua) ? "Safari"
+    : "Browser";
+  const os =
+    /Android/.test(ua) ? "Android"
+    : /iPhone|iPad|iPod/.test(ua) ? "iOS"
+    : /Windows/.test(ua) ? "Windows"
+    : /Mac OS X/.test(ua) ? "macOS"
+    : /Linux/.test(ua) ? "Linux"
+    : "";
+  return os ? `${browser} · ${os}` : browser;
+}
 
 export function getToken(): string | null {
   try {

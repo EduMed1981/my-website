@@ -32,6 +32,32 @@ export const users = sqliteTable("users", {
     .$defaultFn(() => new Date()),
 });
 
+/**
+ * Устройства студента: одно на платформу (браузер + приложение).
+ * Вход с третьего устройства запрещён, пока преподаватель не освободит привязку.
+ */
+export const userDevices = sqliteTable(
+  "user_devices",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** web | mobile */
+    platform: text("platform").notNull().default("web"),
+    deviceId: text("device_id").notNull(),
+    /** Читаемая метка устройства для админки: браузер и ОС либо модель телефона. */
+    deviceLabel: text("device_label"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    lastSeenAt: integer("last_seen_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("user_devices_user_platform_idx").on(t.userId, t.platform)],
+);
+
 export const sessions = sqliteTable(
   "sessions",
   {
@@ -40,6 +66,8 @@ export const sessions = sqliteTable(
     userId: integer("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** Платформа сессии: вход в приложении не выкидывает браузер и наоборот. */
+    platform: text("platform").notNull().default("web"),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -119,6 +147,8 @@ export const lessonViews = sqliteTable(
     lessonId: integer("lesson_id")
       .notNull()
       .references(() => lessons.id, { onDelete: "cascade" }),
+    /** Платформа, с которой открыли урок: web | mobile. */
+    platform: text("platform").notNull().default("web"),
     viewedAt: integer("viewed_at", { mode: "timestamp" })
       .notNull()
       .$defaultFn(() => new Date()),

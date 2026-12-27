@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { ArrowRight, BookOpen, Clock } from "lucide-react";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { useCourses } from "../queries/catalog";
 import { Loader, ProgressBar } from "../components/ui/primitives";
 
@@ -54,10 +54,6 @@ export default function CoursesPage({ userName }: { userName: string }) {
                 <span className="flex items-center gap-1.5">
                   <BookOpen className="size-4" strokeWidth={1.6} />
                   {course.lessonCount} Lektionen
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Clock className="size-4" strokeWidth={1.6} />
-                  {course.totalMinutes} Min.
                 </span>
                 <span className="ml-auto flex items-center gap-1 text-primary opacity-0 transition-opacity group-hover:opacity-100">
                   Öffnen

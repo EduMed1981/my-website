@@ -2,10 +2,10 @@
   "expo": {
     "icon": "./assets/icon.png",
     "android": {
-      "package": "com.appId.runable",
+      "package": "com.edumed_k7q2.runable",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#FBFBF9"
       },
       "edgeToEdgeEnabled": true
     },
@@ -15,27 +15,34 @@
       "runableAuthIssuer": "https://api.runable.com/api/auth"
     },
     "ios": {
-      "bundleIdentifier": "com.appId.runable",
+      "bundleIdentifier": "com.edumed_k7q2.runable",
       "supportsTablet": true
     },
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "cover",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#FBFBF9"
     },
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "EduMed",
+    "slug": "edumed",
     "version": "1.0.0",
     "scheme": "runable-edumed-5ydhsmy",
-    "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-font",
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "DEFAULT"
+        }
+      ]
     ]
   }
 }

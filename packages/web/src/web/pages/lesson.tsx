@@ -1,5 +1,5 @@
 import { Link, useParams } from "wouter";
-import { Check, ChevronLeft, ChevronRight, Circle, Clock } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Circle } from "lucide-react";
 import { Player } from "../components/player";
 import { Button, Loader } from "../components/ui/primitives";
 import { useLesson, useSetProgress } from "../queries/catalog";
@@ -52,12 +52,6 @@ export default function LessonPage() {
               {lesson.moduleTitle}
             </p>
             <h1 className="mt-1 text-[26px] leading-tight">{lesson.title}</h1>
-            {lesson.durationMin > 0 ? (
-              <p className="mt-2 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-                <Clock className="size-4" strokeWidth={1.6} />
-                {lesson.durationMin} Min.
-              </p>
-            ) : null}
             {lesson.description ? (
               <p className="mt-4 max-w-[68ch] text-muted-foreground">{lesson.description}</p>
             ) : null}
@@ -131,11 +125,6 @@ export default function LessonPage() {
                           />
                         )}
                         <span className="min-w-0 flex-1">{item.title}</span>
-                        {item.durationMin > 0 ? (
-                          <span className="shrink-0 text-[12px] text-muted-foreground">
-                            {item.durationMin} Min.
-                          </span>
-                        ) : null}
                       </Link>
                     </li>
                   ))}

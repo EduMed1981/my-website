@@ -1,5 +1,5 @@
 import { Link, useParams } from "wouter";
-import { Check, ChevronLeft, Clock, Play, VideoOff } from "lucide-react";
+import { Check, ChevronLeft, Play, VideoOff } from "lucide-react";
 import { useCourse } from "../queries/catalog";
 import { Loader, ProgressBar } from "../components/ui/primitives";
 
@@ -81,13 +81,6 @@ export default function CoursePage() {
                         </span>
                       ) : null}
                     </span>
-
-                    {lesson.durationMin > 0 ? (
-                      <span className="flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground">
-                        <Clock className="size-3.5" strokeWidth={1.6} />
-                        {lesson.durationMin} Min.
-                      </span>
-                    ) : null}
                   </Link>
                 </li>
               ))}

@@ -10,17 +10,26 @@ import {
   Link2Off,
   Plus,
   RotateCcw,
+  Monitor,
+  Smartphone,
   Trash2,
   Users,
   Video,
 } from "lucide-react";
-import { Badge, Button, Input, Loader, Textarea } from "../components/ui/primitives";
+import {
+  Badge,
+  Button,
+  Input,
+  Loader,
+  Textarea,
+} from "../components/ui/primitives";
 import {
   useAdminCodes,
   useAdminStudents,
   useAdminTree,
   useAdminViews,
   useUnbindStudent,
+  useReleaseDevice,
   useCreateCode,
   useCreateCourse,
   useCreateLesson,
@@ -49,7 +58,8 @@ export default function AdminPage() {
     <div className="rise">
       <h1 className="text-[30px] leading-tight">Verwaltung</h1>
       <p className="mt-2 text-muted-foreground">
-        Kurse, Module und Lektionen, Einladungscodes und Fortschritt der Teilnehmer.
+        Kurse, Module und Lektionen, Einladungscodes und Fortschritt der
+        Teilnehmer.
       </p>
 
       <div className="mt-6 flex gap-1 border-b border-border">
@@ -144,18 +154,29 @@ function ContentTab() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <h2 className="text-[19px] leading-snug">{course.title}</h2>
-                  {course.subject ? <Badge tone="primary">{course.subject}</Badge> : null}
+                  {course.subject ? (
+                    <Badge tone="primary">{course.subject}</Badge>
+                  ) : null}
                 </div>
                 {course.description ? (
-                  <p className="mt-1 text-sm text-muted-foreground">{course.description}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {course.description}
+                  </p>
                 ) : null}
               </div>
               <Button
                 variant="danger"
                 size="sm"
-                loading={deleteCourse.isPending && deleteCourse.variables?.id === course.id}
+                loading={
+                  deleteCourse.isPending &&
+                  deleteCourse.variables?.id === course.id
+                }
                 onClick={() => {
-                  if (confirm(`Kurs „${course.title}“ mit allen Lektionen löschen?`)) {
+                  if (
+                    confirm(
+                      `Kurs „${course.title}“ mit allen Lektionen löschen?`,
+                    )
+                  ) {
                     deleteCourse.mutate({ id: course.id });
                   }
                 }}
@@ -187,7 +208,6 @@ type ModuleData = {
     title: string;
     description: string | null;
     youtubeId: string;
-    durationMin: number;
   }[];
 };
 
@@ -198,7 +218,9 @@ function ModuleBlock({ mod }: { mod: ModuleData }) {
   return (
     <div className="rounded-card border border-border">
       <div className="flex items-center gap-3 border-b border-border bg-muted px-4 py-2.5">
-        <p className="min-w-0 flex-1 truncate text-sm font-medium">{mod.title}</p>
+        <p className="min-w-0 flex-1 truncate text-sm font-medium">
+          {mod.title}
+        </p>
         <button
           type="button"
           onClick={() => {
@@ -215,15 +237,18 @@ function ModuleBlock({ mod }: { mod: ModuleData }) {
 
       <ul className="divide-y divide-border">
         {mod.lessons.length === 0 ? (
-          <li className="px-4 py-3 text-[13px] text-muted-foreground">Noch keine Lektionen</li>
+          <li className="px-4 py-3 text-[13px] text-muted-foreground">
+            Noch keine Lektionen
+          </li>
         ) : null}
         {mod.lessons.map((lesson) => (
           <li key={lesson.id} className="flex items-start gap-3 px-4 py-3">
             <span className="min-w-0 flex-1">
               <span className="block text-sm">{lesson.title}</span>
               <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                {lesson.youtubeId ? `YouTube: ${lesson.youtubeId}` : "Kein Video hinterlegt"}
-                {lesson.durationMin ? ` · ${lesson.durationMin} Min.` : ""}
+                {lesson.youtubeId
+                  ? `YouTube: ${lesson.youtubeId}`
+                  : "Kein Video hinterlegt"}
               </span>
             </span>
             <button
@@ -253,7 +278,6 @@ function NewLessonForm({ moduleId }: { moduleId: number }) {
   const [title, setTitle] = useState("");
   const [youtube, setYoutube] = useState("");
   const [description, setDescription] = useState("");
-  const [duration, setDuration] = useState("");
 
   const error = createLesson.error as { message?: string } | null;
 
@@ -279,14 +303,12 @@ function NewLessonForm({ moduleId }: { moduleId: number }) {
             title,
             youtube: youtube || undefined,
             description: description || undefined,
-            durationMin: duration ? Number(duration) : undefined,
           },
           {
             onSuccess: () => {
               setTitle("");
               setYoutube("");
               setDescription("");
-              setDuration("");
               setOpen(false);
             },
           },
@@ -310,18 +332,19 @@ function NewLessonForm({ moduleId }: { moduleId: number }) {
         placeholder="Beschreibung der Lektion"
         rows={2}
       />
-      <Input
-        value={duration}
-        onChange={(event) => setDuration(event.target.value.replace(/\D/g, ""))}
-        placeholder="Dauer in Minuten"
-        inputMode="numeric"
-      />
-      {error ? <p className="text-[13px] text-destructive">{error.message}</p> : null}
+      {error ? (
+        <p className="text-[13px] text-destructive">{error.message}</p>
+      ) : null}
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={createLesson.isPending}>
           Lektion speichern
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => setOpen(false)}
+        >
           Abbrechen
         </Button>
       </div>
@@ -338,7 +361,10 @@ function NewModuleForm({ courseId }: { courseId: number }) {
       className="mt-5 flex flex-wrap gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        createModule.mutate({ courseId, title }, { onSuccess: () => setTitle("") });
+        createModule.mutate(
+          { courseId, title },
+          { onSuccess: () => setTitle("") },
+        );
       }}
     >
       <Input
@@ -348,7 +374,11 @@ function NewModuleForm({ courseId }: { courseId: number }) {
         required
         className="max-w-[320px]"
       />
-      <Button type="submit" variant="secondary" loading={createModule.isPending}>
+      <Button
+        type="submit"
+        variant="secondary"
+        loading={createModule.isPending}
+      >
         <FolderPlus className="size-4" strokeWidth={1.6} />
         Modul hinzufügen
       </Button>
@@ -384,12 +414,19 @@ function CodesTab() {
         <Input
           value={label}
           onChange={(event) => setLabel(event.target.value)}
-          placeholder="Vergeben an (zum Beispiel Jahrgang 2026, Gruppe 4)"
+          placeholder="Vergeben an: Vor- und Nachname des Teilnehmers"
         />
+        <p className="text-[12px] text-muted-foreground">
+          Bei einem Code mit einer einzigen Anmeldung muss der Teilnehmer sich
+          genau mit diesem Namen anmelden. Bleibt das Feld leer oder sind
+          mehrere Anmeldungen erlaubt, ist jeder Name möglich.
+        </p>
         <div className="flex flex-wrap gap-3">
           <select
             value={role}
-            onChange={(event) => setRole(event.target.value as "student" | "admin")}
+            onChange={(event) =>
+              setRole(event.target.value as "student" | "admin")
+            }
             className="field max-w-[200px]"
           >
             <option value="student">Teilnehmer</option>
@@ -397,13 +434,17 @@ function CodesTab() {
           </select>
           <Input
             value={maxUses}
-            onChange={(event) => setMaxUses(event.target.value.replace(/\D/g, ""))}
+            onChange={(event) =>
+              setMaxUses(event.target.value.replace(/\D/g, ""))
+            }
             placeholder="Anzahl der Anmeldungen"
             inputMode="numeric"
             className="max-w-[160px]"
           />
         </div>
-        {error ? <p className="text-[13px] text-destructive">{error.message}</p> : null}
+        {error ? (
+          <p className="text-[13px] text-destructive">{error.message}</p>
+        ) : null}
         <Button type="submit" loading={createCode.isPending}>
           <KeyRound className="size-4" strokeWidth={1.6} />
           Code erzeugen
@@ -439,15 +480,27 @@ function CodesTab() {
                   >
                     {code.code}
                     {copied === code.code ? (
-                      <Check className="size-3.5 text-success" strokeWidth={2} />
+                      <Check
+                        className="size-3.5 text-success"
+                        strokeWidth={2}
+                      />
                     ) : (
-                      <Copy className="size-3.5 text-muted-foreground" strokeWidth={1.6} />
+                      <Copy
+                        className="size-3.5 text-muted-foreground"
+                        strokeWidth={1.6}
+                      />
                     )}
                   </button>
                 </td>
-                <td className="px-4 py-2.5 text-muted-foreground">{code.label ?? "—"}</td>
+                <td className="px-4 py-2.5 text-muted-foreground">
+                  {code.label ?? "—"}
+                </td>
                 <td className="px-4 py-2.5">
-                  {code.role === "admin" ? <Badge tone="primary">Admin</Badge> : "Teilnehmer"}
+                  {code.role === "admin" ? (
+                    <Badge tone="primary">Admin</Badge>
+                  ) : (
+                    "Teilnehmer"
+                  )}
                 </td>
                 <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
                   {code.uses} / {code.maxUses}
@@ -465,9 +518,16 @@ function CodesTab() {
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => setRevoked.mutate({ id: code.id, revoked: !code.revoked })}
+                      onClick={() =>
+                        setRevoked.mutate({
+                          id: code.id,
+                          revoked: !code.revoked,
+                        })
+                      }
                       className="text-muted-foreground transition-colors hover:text-foreground"
-                      aria-label={code.revoked ? "Code reaktivieren" : "Code widerrufen"}
+                      aria-label={
+                        code.revoked ? "Code reaktivieren" : "Code widerrufen"
+                      }
                     >
                       {code.revoked ? (
                         <RotateCcw className="size-4" strokeWidth={1.6} />
@@ -478,7 +538,8 @@ function CodesTab() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (confirm(`Code ${code.code} löschen?`)) deleteCode.mutate({ id: code.id });
+                        if (confirm(`Code ${code.code} löschen?`))
+                          deleteCode.mutate({ id: code.id });
                       }}
                       className="text-muted-foreground transition-colors hover:text-destructive"
                       aria-label="Code löschen"
@@ -499,7 +560,11 @@ function CodesTab() {
 function StudentsTab() {
   const students = useAdminStudents(true);
   const unbind = useUnbindStudent();
-  const formatter = new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short" });
+  const releaseDevice = useReleaseDevice();
+  const formatter = new Intl.DateTimeFormat("de-DE", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
 
   if (students.isLoading) return <Loader />;
 
@@ -510,7 +575,10 @@ function StudentsTab() {
           <tr className="border-b border-border bg-muted text-left text-[12px] uppercase tracking-wide text-muted-foreground">
             <th className="px-4 py-2.5 font-medium">Name</th>
             <th className="px-4 py-2.5 font-medium">Code</th>
-            <th className="px-4 py-2.5 font-medium">Abgeschlossene Lektionen</th>
+            <th className="px-4 py-2.5 font-medium">Gerät</th>
+            <th className="px-4 py-2.5 font-medium">
+              Abgeschlossene Lektionen
+            </th>
             <th className="px-4 py-2.5 font-medium">Letzte Anmeldung</th>
             <th className="px-4 py-2.5 font-medium">Aktionen</th>
           </tr>
@@ -518,7 +586,7 @@ function StudentsTab() {
         <tbody className="divide-y divide-border">
           {students.data?.length === 0 ? (
             <tr>
-              <td colSpan={5} className="px-4 py-4 text-muted-foreground">
+              <td colSpan={6} className="px-4 py-4 text-muted-foreground">
                 Bisher hat sich niemand angemeldet.
               </td>
             </tr>
@@ -536,11 +604,56 @@ function StudentsTab() {
               <td className="px-4 py-2.5 font-mono text-[13px] text-muted-foreground">
                 {student.code ?? "—"}
               </td>
+              <td className="px-4 py-2.5 text-[13px] text-muted-foreground">
+                Browser: {student.webDevice ?? "—"}
+                <br />
+                App: {student.mobileDevice ?? "—"}
+              </td>
               <td className="px-4 py-2.5 tabular-nums">{student.completed}</td>
               <td className="px-4 py-2.5 text-muted-foreground">
                 {formatter.format(new Date(student.lastSeenAt))}
               </td>
-              <td className="px-4 py-2.5">
+              <td className="px-4 py-2.5 whitespace-nowrap">
+                {student.webDevice ? (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Browser-Bindung von „${student.name}“ aufheben? Der Fortschritt bleibt erhalten, die Anmeldung ist danach von einem neuen Browser möglich.`,
+                        )
+                      ) {
+                        releaseDevice.mutate({
+                          id: student.id,
+                          platform: "web",
+                        });
+                      }
+                    }}
+                  >
+                    <Monitor className="size-4" strokeWidth={1.6} />
+                    Browser freigeben
+                  </Button>
+                ) : null}
+                {student.mobileDevice ? (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `App-Bindung von „${student.name}“ aufheben? Der Fortschritt bleibt erhalten, die Anmeldung ist danach von einem neuen Mobilgerät möglich.`,
+                        )
+                      ) {
+                        releaseDevice.mutate({
+                          id: student.id,
+                          platform: "mobile",
+                        });
+                      }
+                    }}
+                  >
+                    <Smartphone className="size-4" strokeWidth={1.6} />
+                    App freigeben
+                  </Button>
+                ) : null}
                 <Button
                   variant="ghost"
                   onClick={() => {
@@ -567,7 +680,10 @@ function StudentsTab() {
 
 function ViewsTab() {
   const views = useAdminViews(true);
-  const formatter = new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short" });
+  const formatter = new Intl.DateTimeFormat("de-DE", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
 
   if (views.isLoading) return <Loader />;
 
@@ -586,7 +702,7 @@ function ViewsTab() {
         <tbody className="divide-y divide-border">
           {views.data?.length === 0 ? (
             <tr>
-              <td colSpan={5} className="px-4 py-4 text-muted-foreground">
+              <td colSpan={6} className="px-4 py-4 text-muted-foreground">
                 Bisher wurde keine Lektion geöffnet.
               </td>
             </tr>
@@ -601,7 +717,9 @@ function ViewsTab() {
                 {view.code ?? "—"}
               </td>
               <td className="px-4 py-2.5">{view.lessonTitle}</td>
-              <td className="px-4 py-2.5 text-muted-foreground">{view.courseTitle}</td>
+              <td className="px-4 py-2.5 text-muted-foreground">
+                {view.courseTitle}
+              </td>
             </tr>
           ))}
         </tbody>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Check, Clock, Search as SearchIcon } from "lucide-react";
+import { Check, Search as SearchIcon } from "lucide-react";
 import { Input, Loader } from "../components/ui/primitives";
 import { useSearchLessons } from "../queries/catalog";
 
@@ -62,12 +62,6 @@ export default function SearchPage() {
                   </span>
                 ) : null}
               </span>
-              {item.durationMin > 0 ? (
-                <span className="flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground">
-                  <Clock className="size-3.5" strokeWidth={1.6} />
-                  {item.durationMin} Min.
-                </span>
-              ) : null}
             </Link>
           </li>
         ))}
