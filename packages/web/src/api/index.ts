@@ -4,6 +4,9 @@ import { ping } from "./routes/ping";
 import { auth } from "./routes/auth";
 import { catalog } from "./routes/catalog";
 import { admin } from "./routes/admin";
+import { exam } from "./routes/exam";
+import { examAdmin } from "./routes/exam-admin";
+import { demo } from "./routes/demo";
 
 // API features are oRPC procedures, one file per feature in ./routes/,
 // composed into this router — typed end-to-end via the clients
@@ -13,6 +16,9 @@ export const router = {
   auth,
   catalog,
   admin,
+  exam,
+  examAdmin,
+  demo,
 };
 
 export type AppRouter = typeof router;

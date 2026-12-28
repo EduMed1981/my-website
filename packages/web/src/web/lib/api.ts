@@ -4,6 +4,7 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import type { AppRouterClient } from "../../api";
 
 const TOKEN_KEY = "edumed_token";
+const EXAM_TOKEN_KEY = "edumed_exam_token";
 const DEVICE_KEY = "edumed_device";
 
 /** Stabiler Gerätefingerabdruck: bleibt im Browser gespeichert, ein Zugang = ein Gerät. */
@@ -47,6 +48,24 @@ export function getToken(): string | null {
   }
 }
 
+/** Токен экзамена хранится отдельно от основного входа и уходит в заголовке x-exam-token. */
+export function getExamToken(): string | null {
+  try {
+    return localStorage.getItem(EXAM_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setExamToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(EXAM_TOKEN_KEY, token);
+    else localStorage.removeItem(EXAM_TOKEN_KEY);
+  } catch {
+    /* приватный режим — просто игнорируем */
+  }
+}
+
 const listeners = new Set<() => void>();
 
 /** Подписка на изменение токена — источник истины для гейта авторизации. */
@@ -68,8 +87,12 @@ export function setToken(token: string | null) {
 const link = new RPCLink({
   url: `${window.location.origin}/api/rpc`,
   headers: () => {
+    const headers: Record<string, string> = {};
     const token = getToken();
-    return token ? { authorization: `Bearer ${token}` } : {};
+    if (token) headers.authorization = `Bearer ${token}`;
+    const examToken = getExamToken();
+    if (examToken) headers["x-exam-token"] = examToken;
+    return headers;
   },
 });
 

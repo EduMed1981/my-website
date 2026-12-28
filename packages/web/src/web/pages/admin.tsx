@@ -3,6 +3,7 @@ import {
   Ban,
   BookPlus,
   Check,
+  ClipboardCheck,
   Copy,
   Eye,
   FolderPlus,
@@ -41,8 +42,9 @@ import {
   useSetCodeRevoked,
 } from "../queries/admin";
 import { cn } from "../lib/utils";
+import { ExamAdminTab } from "./admin-exam";
 
-type Tab = "content" | "codes" | "students" | "views";
+type Tab = "content" | "codes" | "students" | "views" | "exam";
 
 export default function AdminPage() {
   const [tab, setTab] = useState<Tab>("content");
@@ -52,13 +54,14 @@ export default function AdminPage() {
     { id: "codes", label: "Zugangscodes", icon: KeyRound },
     { id: "students", label: "Teilnehmer", icon: Users },
     { id: "views", label: "Aufrufprotokoll", icon: Eye },
+    { id: "exam", label: "Prüfung", icon: ClipboardCheck },
   ];
 
   return (
     <div className="rise">
       <h1 className="text-[30px] leading-tight">Verwaltung</h1>
       <p className="mt-2 text-muted-foreground">
-        Kurse, Module und Lektionen, Einladungscodes und Fortschritt der
+        Kurse, Module und Lektionen, Einladungscodes, Prüfungssimulation und Fortschritt der
         Teilnehmer.
       </p>
 
@@ -86,6 +89,7 @@ export default function AdminPage() {
         {tab === "codes" ? <CodesTab /> : null}
         {tab === "students" ? <StudentsTab /> : null}
         {tab === "views" ? <ViewsTab /> : null}
+        {tab === "exam" ? <ExamAdminTab /> : null}
       </div>
     </div>
   );

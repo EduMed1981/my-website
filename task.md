@@ -231,3 +231,18 @@
   месту кнопки Pause в повёрнутых координатах переключило состояние на «Abspielen»,
   нажатие «Vollbild beenden» вернуло обычную раскладку и очистило body.
 - lint 0, tsc чисто. Тестовый код MED-ROTTEST и его пользователь удалены.
+
+## Prüfungsmodus (/pruefung) — Stand
+
+- Server: Tabellen `examBatches/examCodes/examSessions/examQuestions/examAnswers`, PDF-Parser
+  `lib/exam-pdf.ts` (pdf2json), Logik `lib/exam-core.ts`, Middleware `middleware/exam.ts`,
+  Routen `routes/exam.ts` (Teilnehmer) und `routes/exam-admin.ts` (Verwaltung).
+- Web: Seite `pages/exam.tsx` (Anmeldung, Simulation, Ergebnis), Komponente `components/exam-runner.tsx`,
+  Admin-Tab „Prüfung“ (`pages/admin-exam.tsx`, `components/exam-import.tsx`), Queries in `queries/exam*.ts`.
+- Token der Prüfung: localStorage `edumed_exam_token`, Header `x-exam-token`.
+- Geprüft: lint 0, tsc 0, build 0. Ende-zu-Ende über RPC mit Beispiel-PDF (10 Fragen + 1 Mehrfachfrage):
+  Import, Charge, Anmeldung, richtig/falsch/Nicht wissen/Markieren, Sperre nach Antwort, Unterbrechen
+  und Fortsetzen am selben Gerät, Sperre für fremdes Gerät, Ergebnis 7/11 (wie erwartet), Ablauf der
+  Zeit beendet die Prüfung. Anmeldeseite im Browser gerendert (Screenshot ok, keine Konsolenfehler).
+- Nicht im Browser geprüft: Ablauf der Simulation und Admin-Tab in der Oberfläche.
+- Test-Charge, Testfragen und Testsitzungen wurden aus der DB entfernt.

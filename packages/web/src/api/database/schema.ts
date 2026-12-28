@@ -155,3 +155,113 @@ export const lessonViews = sqliteTable(
   },
   (t) => [index("lesson_views_user_idx").on(t.userId), index("lesson_views_lesson_idx").on(t.lessonId)],
 );
+
+/* ───────────────────────── Prüfungsmodus ───────────────────────── */
+
+/** Stapel von Prüfungscodes: je Erzeugung ein Stapel. */
+export const examBatches = sqliteTable("exam_batches", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  label: text("label"),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+/**
+ * Prüfungscode = ein Teilnehmer, ein Gerät, eine Simulation.
+ * Zeitfelder in Millisekunden; die Laufzeit zählt nur, solange die Prüfung nicht unterbrochen ist.
+ */
+export const examCodes = sqliteTable(
+  "exam_codes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    batchId: integer("batch_id")
+      .notNull()
+      .references(() => examBatches.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    /** unused | active | finished */
+    status: text("status").notNull().default("unused"),
+    deviceId: text("device_id"),
+    deviceLabel: text("device_label"),
+    /** Nur für die Anrede, hat keinen Einfluss auf den Zugang. */
+    participantName: text("participant_name"),
+    /** JSON-Array der Fragen-IDs in der Reihenfolge der Simulation. */
+    questionIds: text("question_ids"),
+    startedAt: integer("started_at"),
+    elapsedMs: integer("elapsed_ms").notNull().default(0),
+    /** Zeitpunkt, seit dem die Uhr läuft. NULL = unterbrochen. */
+    resumedAt: integer("resumed_at"),
+    finishedAt: integer("finished_at"),
+    score: integer("score"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    uniqueIndex("exam_codes_code_idx").on(t.code),
+    index("exam_codes_batch_idx").on(t.batchId),
+  ],
+);
+
+export const examSessions = sqliteTable(
+  "exam_sessions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    token: text("token").notNull(),
+    codeId: integer("code_id")
+      .notNull()
+      .references(() => examCodes.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("exam_sessions_token_idx").on(t.token)],
+);
+
+/** Fragenbank. options: [{letter,text}], correct: ["A","C"]. */
+export const examQuestions = sqliteTable(
+  "exam_questions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    stem: text("stem").notNull(),
+    options: text("options").notNull(),
+    correct: text("correct").notNull(),
+    explanation: text("explanation").notNull().default(""),
+    position: integer("position").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index("exam_questions_position_idx").on(t.position)],
+);
+
+/** Bilder zu Fragen (aus dem PDF). data: Base64 ohne Präfix, mime: image/jpeg. */
+export const examQuestionImages = sqliteTable(
+  "exam_question_images",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    questionId: integer("question_id")
+      .notNull()
+      .references(() => examQuestions.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    mime: text("mime").notNull().default("image/jpeg"),
+    data: text("data").notNull(),
+  },
+  (t) => [index("exam_question_images_question_idx").on(t.questionId)],
+);
+
+/** Antwort je Position in der Simulation. status: answered | dontKnow | postponed. */
+export const examAnswers = sqliteTable(
+  "exam_answers",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    codeId: integer("code_id")
+      .notNull()
+      .references(() => examCodes.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    status: text("status").notNull(),
+    chosen: text("chosen").notNull().default("[]"),
+    answeredAt: integer("answered_at").notNull(),
+  },
+  (t) => [uniqueIndex("exam_answers_code_pos_idx").on(t.codeId, t.position)],
+);
