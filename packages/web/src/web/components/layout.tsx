@@ -3,6 +3,7 @@ import { ClipboardCheck, LogOut, Search, Stethoscope, Settings } from "lucide-re
 import { useLogout } from "../queries/auth";
 import { useProgressSummary } from "../queries/catalog";
 import { cn } from "../lib/utils";
+import { EXAM_LEAVE_MESSAGE, getExamLeaveGuard } from "../lib/exam-guard";
 
 interface LayoutProps {
   user: { id: number; name: string; role: string };
@@ -10,9 +11,17 @@ interface LayoutProps {
 }
 
 export function Layout({ user, children }: LayoutProps) {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const logout = useLogout();
   const summary = useProgressSummary();
+
+  // Во время активной симуляции уход со страницы требует подтверждения и ставит экзамен на паузу.
+  const confirmExamLeave = (proceed: () => void) => {
+    const guard = getExamLeaveGuard();
+    if (!guard || !location.startsWith("/simulation")) return proceed();
+    if (!window.confirm(EXAM_LEAVE_MESSAGE)) return;
+    void guard().then(proceed);
+  };
 
   const links = [
     { to: "/", label: "Kurse" },
@@ -37,6 +46,11 @@ export function Layout({ user, children }: LayoutProps) {
                 <Link
                   key={link.to}
                   to={link.to}
+                  onClick={(e: React.MouseEvent) => {
+                    if (!getExamLeaveGuard() || link.to === location) return;
+                    e.preventDefault();
+                    confirmExamLeave(() => navigate(link.to));
+                  }}
                   className={cn(
                     "flex items-center gap-1.5 rounded-control px-3 py-1.5 text-sm transition-colors",
                     active
@@ -60,7 +74,7 @@ export function Layout({ user, children }: LayoutProps) {
             <span className="hidden text-sm sm:block">{user.name}</span>
             <button
               type="button"
-              onClick={() => logout.mutate({})}
+              onClick={() => confirmExamLeave(() => logout.mutate({}))}
               aria-label="Abmelden"
               className="text-muted-foreground transition-colors hover:text-destructive"
             >

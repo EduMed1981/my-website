@@ -5,8 +5,9 @@ import { KeyRound } from "lucide-react";
 import { Button, Loader } from "../components/ui/primitives";
 import { ExamRunner, type ExamStateView } from "../components/exam-runner";
 import { ExamResult } from "./exam";
-import { orpc, setExamToken } from "../lib/api";
-import { useExamStartOwn, useExamState } from "../queries/exam";
+import { getExamToken, orpc, setExamToken } from "../lib/api";
+import { setExamLeaveGuard } from "../lib/exam-guard";
+import { useExamInterrupt, useExamStartOwn, useExamState } from "../queries/exam";
 
 /** Prüfung für Studierende mit Video-Zugang: ohne Prüfungscode, eine Simulation pro Person. */
 export default function SimulationPage() {
@@ -17,25 +18,21 @@ export default function SimulationPage() {
   const [interrupted, setInterrupted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const state = useExamState(ready);
+  const interrupt = useExamInterrupt();
   const started = useRef(false);
 
-  const start = () => {
+  const start = async () => {
     setError(null);
     setInterrupted(false);
-    startOwn.mutate(
-      {},
-      {
-        onSuccess: (data) => {
-          setExamToken(data.token);
-          queryClient.setQueryData(orpc.exam.state.queryKey(), data.state);
-          setReady(true);
-        },
-        onError: (err) => {
-          setReady(false);
-          setError((err as { message?: string }).message ?? "Die Prüfung konnte nicht gestartet werden.");
-        },
-      },
-    );
+    try {
+      const data = await startOwn.mutateAsync({});
+      setExamToken(data.token);
+      queryClient.setQueryData(orpc.exam.state.queryKey(), data.state);
+      setReady(true);
+    } catch (err) {
+      setReady(false);
+      setError((err as { message?: string }).message ?? "Die Prüfung konnte nicht gestartet werden.");
+    }
   };
 
   // Гард от двойного вызова в StrictMode: один старт при открытии страницы.
@@ -57,6 +54,43 @@ export default function SimulationPage() {
   }, [state.error]);
 
   const session = ready ? (state.data as ExamStateView | undefined) : undefined;
+  const running = session?.status === "active";
+
+  // Уход со страницы во время экзамена: подтверждение в шапке, затем пауза.
+  useEffect(() => {
+    if (!running) return;
+    const pauseOnLeave = async () => {
+      await interrupt.mutateAsync(undefined);
+      setExamToken(null);
+      setReady(false);
+      setInterrupted(true);
+    };
+    setExamLeaveGuard(pauseOnLeave);
+
+    // Закрытие вкладки или обновление: паузу отправляем keepalive-запросом.
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onPageHide = () => {
+      const token = getExamToken();
+      if (!token) return;
+      void fetch(`${window.location.origin}/api/rpc/exam/interrupt`, {
+        method: "POST",
+        keepalive: true,
+        headers: { "content-type": "application/json", "x-exam-token": token },
+        body: JSON.stringify({ json: undefined }),
+      });
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      setExamLeaveGuard(null);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running]);
 
   return (
     <div className="mx-auto max-w-[960px]">
