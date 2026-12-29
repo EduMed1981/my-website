@@ -3,7 +3,7 @@ import { db } from "../database";
 import * as schema from "../database/schema";
 
 /** Лимит симуляции: 3 часа, считается только пока экзамен не на паузе. */
-export const EXAM_LIMIT_MS = 3 * 60 * 60 * 1000;
+export const EXAM_LIMIT_MS = 6 * 60 * 60 * 1000;
 /** Сколько вопросов выдаётся в одной симуляции. */
 export const EXAM_QUESTION_COUNT = 300;
 

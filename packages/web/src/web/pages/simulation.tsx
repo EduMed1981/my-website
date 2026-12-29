@@ -44,14 +44,16 @@ export default function SimulationPage() {
   }, []);
 
   // Токен истёк или не действителен: показываем старт заново.
+  // Ошибка, оставшаяся от паузы (токен уже сброшен), не должна показываться при новом старте.
   useEffect(() => {
+    if (!ready) return;
     const code = (state.error as { code?: string } | null)?.code;
     if (code === "UNAUTHORIZED") {
       setExamToken(null);
       setReady(false);
       setError("Die Sitzung ist nicht mehr gültig. Bitte starte die Prüfung erneut.");
     }
-  }, [state.error]);
+  }, [state.error, ready]);
 
   const session = ready ? (state.data as ExamStateView | undefined) : undefined;
   const running = session?.status === "active";
