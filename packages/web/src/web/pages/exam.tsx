@@ -177,7 +177,17 @@ function ExamLogin({
   );
 }
 
-function ExamResult({ state, onLeave }: { state: ExamStateView; onLeave: () => void }) {
+export function ExamResult({
+  state,
+  onLeave,
+  leaveLabel = "Zur Anmeldung",
+  note,
+}: {
+  state: ExamStateView;
+  onLeave: () => void;
+  leaveLabel?: string;
+  note?: string;
+}) {
   const result = state.result;
   return (
     <div className="mx-auto max-w-[440px] rise">
@@ -195,9 +205,10 @@ function ExamResult({ state, onLeave }: { state: ExamStateView; onLeave: () => v
           <p className="text-[14px]">Das Ergebnis ist nicht verfügbar.</p>
         )}
       </div>
+      {note ? <p className="mt-4 text-[13px] text-muted-foreground">{note}</p> : null}
       <Button variant="secondary" className="mt-6" onClick={onLeave}>
         <LogOut className="size-4" strokeWidth={1.6} />
-        Zur Anmeldung
+        {leaveLabel}
       </Button>
     </div>
   );

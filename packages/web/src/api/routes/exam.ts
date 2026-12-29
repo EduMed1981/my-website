@@ -4,6 +4,7 @@ import { ORPCError } from "@orpc/server";
 import { base } from "../__core/app";
 import { db } from "../database";
 import * as schema from "../database/schema";
+import { authed } from "../middleware/auth";
 import { examAuthed, examSession } from "../middleware/exam";
 import {
   EXAM_LIMIT_MS,
@@ -13,6 +14,8 @@ import {
   elapsedOf,
   finalizeCode,
   isExactMatch,
+  ownBatchId,
+  ownCodeOf,
   questionIdsOf,
   resultOf,
   settleExpiry,
@@ -159,6 +162,8 @@ export const exam = {
     )
     .handler(async ({ input }) => {
       const value = normalizeExamCode(input.code);
+      // Коды студентов с видео-доступом выдаются автоматически и не вводятся вручную.
+      if (value.startsWith("STU-")) throw new ORPCError("NOT_FOUND", { message: "Prüfungscode nicht gefunden" });
       const [row] = await db
         .select()
         .from(schema.examCodes)
@@ -227,6 +232,73 @@ export const exam = {
 
       return { token, state: await stateView(current, Date.now()) };
     }),
+
+  /**
+   * Симуляция для студента с видео-доступом: без кода, одна на пользователя.
+   * Повторный вызов продолжает незавершённую симуляцию; завершённая отдаётся как результат.
+   */
+  startOwn: authed.handler(async ({ context }) => {
+    const user = context.user;
+    if (user.role !== "student") {
+      throw new ORPCError("FORBIDDEN", { message: "Die Prüfung steht nur Studierenden mit Zugang zur Verfügung." });
+    }
+    const codeValue = ownCodeOf(user.id);
+    const findCode = async () => {
+      const [row] = await db
+        .select()
+        .from(schema.examCodes)
+        .where(eq(schema.examCodes.code, codeValue))
+        .limit(1);
+      return row;
+    };
+
+    let row = await findCode();
+    if (!row) {
+      const batchId = await ownBatchId();
+      await db
+        .insert(schema.examCodes)
+        .values({ batchId, code: codeValue, status: "unused", participantName: user.name })
+        .onConflictDoNothing();
+      row = await findCode();
+      if (!row) throw new ORPCError("CONFLICT", { message: "Die Simulation konnte nicht angelegt werden. Bitte versuche es erneut." });
+    }
+
+    const now = Date.now();
+    let current: ExamCodeRow = await settleExpiry(row, now);
+    if (current.status === "unused") {
+      const questionIds = await pickQuestionIds();
+      if (questionIds.length === 0) {
+        throw new ORPCError("FORBIDDEN", { message: "Die Fragenbank ist leer. Bitte wende dich an den Dozenten." });
+      }
+      const [started] = await db
+        .update(schema.examCodes)
+        .set({
+          status: "active",
+          participantName: user.name,
+          questionIds: JSON.stringify(questionIds),
+          startedAt: now,
+          elapsedMs: 0,
+          resumedAt: now,
+        })
+        .where(and(eq(schema.examCodes.id, current.id), eq(schema.examCodes.status, "unused")))
+        .returning();
+      if (started) current = started;
+    } else if (current.status === "active" && current.resumedAt == null) {
+      const [resumed] = await db
+        .update(schema.examCodes)
+        .set({ resumedAt: now })
+        .where(eq(schema.examCodes.id, current.id))
+        .returning();
+      if (resumed) current = resumed;
+    }
+
+    // Одна сессия на симуляцию: прежние токены (другая вкладка, прерванная сессия) перестают работать.
+    await db.delete(schema.examSessions).where(eq(schema.examSessions.codeId, current.id));
+    const token = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
+    await db.insert(schema.examSessions).values({ token, codeId: current.id });
+
+    return { token, state: await stateView(current, Date.now()) };
+  }),
 
   /** Текущее состояние: таймер, карта вопросов, результат после завершения. */
   state: examSession.handler(async ({ context }) => {

@@ -29,6 +29,7 @@ function useExamMutation<T extends { mutationOptions: (o?: any) => any }>(proced
 }
 
 export const useExamLogin = () => useExamMutation(orpc.exam.login);
+export const useExamStartOwn = () => useExamMutation(orpc.exam.startOwn);
 export const useExamAnswer = () => useExamMutation(orpc.exam.answer);
 export const useExamDontKnow = () => useExamMutation(orpc.exam.dontKnow);
 export const useExamPostpone = () => useExamMutation(orpc.exam.postpone);

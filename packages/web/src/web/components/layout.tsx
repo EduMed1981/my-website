@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LogOut, Search, Stethoscope, Settings } from "lucide-react";
+import { ClipboardCheck, LogOut, Search, Stethoscope, Settings } from "lucide-react";
 import { useLogout } from "../queries/auth";
 import { useProgressSummary } from "../queries/catalog";
 import { cn } from "../lib/utils";
@@ -17,6 +17,7 @@ export function Layout({ user, children }: LayoutProps) {
   const links = [
     { to: "/", label: "Kurse" },
     { to: "/search", label: "Suche", icon: Search },
+    ...(user.role === "student" ? [{ to: "/simulation", label: "Prüfung", icon: ClipboardCheck }] : []),
     ...(user.role === "admin" ? [{ to: "/admin", label: "Verwaltung", icon: Settings }] : []),
   ];
 

@@ -40,8 +40,11 @@ export function TrailerPlayer({ youtubeId }: { youtubeId: string }) {
           origin: window.location.origin,
         },
         events: {
-          onReady: () => {
-            if (!disposed) setPhase("poster");
+          onReady: (event: any) => {
+            if (disposed) return;
+            // Kein Tastaturfokus auf den YouTube-Player (Titel-/Kanal-Links sind nicht erreichbar).
+            event?.target?.getIframe?.()?.setAttribute("tabindex", "-1");
+            setPhase("poster");
           },
           onError: (event: any) => {
             if (disposed) return;
@@ -105,8 +108,19 @@ export function TrailerPlayer({ youtubeId }: { youtubeId: string }) {
     <div className="relative aspect-video w-full overflow-hidden rounded-control bg-black">
       <div ref={hostRef} className="h-full w-full" />
 
+      {/* Schutzschicht über dem YouTube-Player: blockiert Klicks und verdeckt Titel, Kanal und YouTube-Logo. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-[1]"
+        onClick={(e) => e.preventDefault()}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <div className="absolute inset-x-0 top-0 h-[38%] bg-black" />
+        <div className="absolute bottom-0 right-0 h-[18%] w-[48%] bg-black" />
+      </div>
+
       {phase === "loading" ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/70 text-sm text-white">
+        <div className="pointer-events-none absolute inset-0 z-[2] flex items-center justify-center bg-black/70 text-sm text-white">
           Ausschnitt wird vorbereitet…
         </div>
       ) : null}
@@ -115,7 +129,7 @@ export function TrailerPlayer({ youtubeId }: { youtubeId: string }) {
         <button
           type="button"
           onClick={start}
-          className="absolute inset-0 flex items-center justify-center bg-black/60 text-white"
+          className="absolute inset-0 z-[2] flex items-center justify-center bg-black/60 text-white"
           aria-label="Demo-Ausschnitt abspielen"
         >
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-2xl text-black">▶</span>
@@ -123,7 +137,7 @@ export function TrailerPlayer({ youtubeId }: { youtubeId: string }) {
       ) : null}
 
       {phase === "ended" ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 px-6 text-center text-sm text-white">
+        <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 bg-black/80 px-6 text-center text-sm text-white">
           <p>Der Demo-Ausschnitt ist beendet.</p>
           <p className="text-[13px] text-white/80">Das volle Video gibt es mit Zugangscode.</p>
           <button type="button" onClick={replay} className="rounded-control bg-white px-4 py-2 text-black">
@@ -133,7 +147,7 @@ export function TrailerPlayer({ youtubeId }: { youtubeId: string }) {
       ) : null}
 
       {phase === "error" ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 px-6 text-center text-sm text-white">
+        <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-2 bg-black/80 px-6 text-center text-sm text-white">
           <p>Der Ausschnitt konnte nicht abgespielt werden.</p>
           {errorCode ? <p className="text-[12px] text-white/70">Fehlercode {errorCode}</p> : null}
         </div>

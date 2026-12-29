@@ -35,6 +35,7 @@ import {
   useCreateCourse,
   useCreateLesson,
   useCreateModule,
+  useResetStudentExam,
   useDeleteCode,
   useDeleteCourse,
   useDeleteLesson,
@@ -564,6 +565,7 @@ function CodesTab() {
 function StudentsTab() {
   const students = useAdminStudents(true);
   const unbind = useUnbindStudent();
+  const resetExam = useResetStudentExam();
   const releaseDevice = useReleaseDevice();
   const formatter = new Intl.DateTimeFormat("de-DE", {
     dateStyle: "short",
@@ -656,6 +658,23 @@ function StudentsTab() {
                   >
                     <Smartphone className="size-4" strokeWidth={1.6} />
                     App freigeben
+                  </Button>
+                ) : null}
+                {student.role === "student" ? (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Prüfungssimulation von „${student.name}“ zurücksetzen? Antworten und Ergebnis werden gelöscht, die Prüfung beginnt danach neu.`,
+                        )
+                      ) {
+                        resetExam.mutate({ id: student.id });
+                      }
+                    }}
+                  >
+                    <RotateCcw className="size-4" strokeWidth={1.6} />
+                    Prüfung zurücksetzen
                   </Button>
                 ) : null}
                 <Button

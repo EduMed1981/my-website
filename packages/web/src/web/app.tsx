@@ -12,6 +12,7 @@ import LessonPage from "./pages/lesson";
 import SearchPage from "./pages/search";
 import AdminPage from "./pages/admin";
 import ExamPage from "./pages/exam";
+import SimulationPage from "./pages/simulation";
 import DemoPage from "./pages/demo";
 
 function Shell() {
@@ -36,6 +37,9 @@ function Shell() {
         <Route path="/courses/:id" component={CoursePage} />
         <Route path="/lessons/:id" component={LessonPage} />
         <Route path="/search" component={SearchPage} />
+        <Route path="/simulation">
+          {() => (user.role === "student" ? <SimulationPage /> : <Redirect to="/" />)}
+        </Route>
         <Route path="/admin">
           {() => (user.role === "admin" ? <AdminPage /> : <Redirect to="/" />)}
         </Route>

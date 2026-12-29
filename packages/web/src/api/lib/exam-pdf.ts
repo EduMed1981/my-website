@@ -43,7 +43,8 @@ interface Line {
 }
 
 const Y_TOLERANCE = 0.05;
-const QUESTION_RE = /^(\d{1,3})\.\s+(.*)$/;
+// Пробел после номера необязателен: «1.» и текст вопроса могут стоять в разных фрагментах без пробела.
+const QUESTION_RE = /^(\d{1,3})\.\s*(.*)$/;
 const OPTION_RE = /^([A-H])\)\s*(.*)$/;
 
 function decode(value: string) {

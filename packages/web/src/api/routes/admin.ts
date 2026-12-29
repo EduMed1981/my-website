@@ -5,6 +5,7 @@ import { db } from "../database";
 import * as schema from "../database/schema";
 import { adminOnly } from "../middleware/auth";
 import { normalizeCode } from "./auth";
+import { deleteOwnAttempt } from "../lib/exam-core";
 
 /** Принимает как ID, так и любую ссылку на YouTube. */
 export function parseYoutubeId(value: string) {
@@ -329,6 +330,7 @@ export const admin = {
 
     if (!user) throw new ORPCError("NOT_FOUND", { message: "Teilnehmer nicht gefunden" });
 
+    await deleteOwnAttempt(user.id);
     await db.delete(schema.users).where(eq(schema.users.id, user.id));
 
     if (user.accessCodeId) {
@@ -338,6 +340,18 @@ export const admin = {
         .where(eq(schema.accessCodes.id, user.accessCodeId));
     }
 
+    return { ok: true };
+  }),
+
+  /** Сбрасывает симуляцию студента с видео-доступом: следующий старт начнётся заново. */
+  resetStudentExam: adminOnly.input(z.object({ id: z.number().int() })).handler(async ({ input }) => {
+    const [user] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.id, input.id))
+      .limit(1);
+    if (!user) throw new ORPCError("NOT_FOUND", { message: "Teilnehmer nicht gefunden" });
+    await deleteOwnAttempt(user.id);
     return { ok: true };
   }),
 

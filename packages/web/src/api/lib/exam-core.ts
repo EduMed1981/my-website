@@ -96,3 +96,38 @@ export function resultOf(code: ExamCodeRow) {
   const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
   return { correct, total, percent };
 }
+
+/** Служебная партия для симуляций студентов с видео-доступом (создаётся по требованию). */
+export const OWN_BATCH_LABEL = "Studierende mit Zugang";
+
+/** Код симуляции студента: один на пользователя, на вход не выдаётся. Префикс STU- не принимает /pruefung. */
+export function ownCodeOf(userId: number) {
+  return `STU-${userId}`;
+}
+
+export async function ownBatchId(): Promise<number> {
+  const [found] = await db
+    .select({ id: schema.examBatches.id })
+    .from(schema.examBatches)
+    .where(eq(schema.examBatches.label, OWN_BATCH_LABEL))
+    .limit(1);
+  if (found) return found.id;
+  const [created] = await db
+    .insert(schema.examBatches)
+    .values({ label: OWN_BATCH_LABEL })
+    .returning({ id: schema.examBatches.id });
+  return created.id;
+}
+
+/** Удаляет попытку студента (код, ответы, сессии). Следующий старт создаст новую симуляцию. */
+export async function deleteOwnAttempt(userId: number) {
+  const [row] = await db
+    .select({ id: schema.examCodes.id })
+    .from(schema.examCodes)
+    .where(eq(schema.examCodes.code, ownCodeOf(userId)))
+    .limit(1);
+  if (!row) return;
+  await db.delete(schema.examAnswers).where(eq(schema.examAnswers.codeId, row.id));
+  await db.delete(schema.examSessions).where(eq(schema.examSessions.codeId, row.id));
+  await db.delete(schema.examCodes).where(eq(schema.examCodes.id, row.id));
+}

@@ -116,7 +116,8 @@ export async function extractQuestionImages(
     for (const item of items) {
       if (next >= numbers.length) break;
       const n = numbers[next];
-      if (new RegExp(`^${n}\\.\\s`).test(item.str.trimStart())) {
+      // «1.» kann als eigenes Textelement ohne folgenden Leerraum stehen.
+      if (new RegExp(`^${n}\\.(\\s|$)`).test(item.str.trimStart())) {
         headings.push({ page: pageNo, y: item.y, number: n });
         next += 1;
       }
