@@ -306,22 +306,45 @@ export function ExamRunner({ state, stateUpdatedAt, onInterrupted }: RunnerProps
           Prüfung unterbrechen
         </Button>
         <span className="ml-auto" />
-        {confirmFinish ? (
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] text-muted-foreground">Prüfung wirklich beenden?</span>
-            <Button variant="danger" size="sm" onClick={() => finish.mutate(undefined)} loading={finish.isPending}>
-              Ja, beenden
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmFinish(false)}>
-              Abbrechen
-            </Button>
-          </div>
-        ) : (
-          <Button variant="danger" onClick={() => setConfirmFinish(true)}>
-            Prüfung beenden
-          </Button>
-        )}
+        <Button variant="danger" onClick={() => setConfirmFinish(true)}>
+          Prüfung beenden
+        </Button>
       </div>
+
+      {confirmFinish ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="presentation"
+          onKeyDown={(e) => e.key === "Escape" && !finish.isPending && setConfirmFinish(false)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="finish-dialog-text"
+            className="card w-full max-w-[640px] p-8"
+          >
+            <p id="finish-dialog-text" className="text-[20px] leading-relaxed text-foreground">
+              Bist du sicher, dass wir deine Prüfung auswerten, dein Ergebnis in Prozent berechnen und die Prüfung
+              beenden sollen?
+            </p>
+            <p className="mt-4 text-[17px] leading-relaxed text-muted-foreground">
+              Du kannst diese Prüfung nur einmal ablegen. Mit „Ja“ wird die Prüfung beendet, und du kannst nie wieder
+              zu ihr zurückkehren.
+            </p>
+            <p className="mt-4 text-[17px] leading-relaxed text-muted-foreground">
+              Wenn du eine Pause machen und später weitermachen möchtest, klicke auf „Prüfung unterbrechen“.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-end gap-3">
+              <Button variant="ghost" onClick={() => setConfirmFinish(false)} disabled={finish.isPending}>
+                Nein
+              </Button>
+              <Button variant="danger" onClick={() => finish.mutate(undefined)} loading={finish.isPending}>
+                Ja
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {showUnanswered ? (
         <div className="card p-4">
